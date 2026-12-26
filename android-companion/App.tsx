@@ -1,31 +1,31 @@
-import React, {useCallback, useEffect, useRef, useState} from 'react';
+import React, {useRef, useState} from 'react';
 import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
-  Linking,
   Platform,
   Pressable,
   ScrollView,
-  Share,
   StatusBar,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
-import * as Keychain from 'react-native-keychain';
-import NativeShare from 'react-native-share';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
-import {captureRef} from 'react-native-view-shot';
+import {CodespaceEditor} from './src/CodespaceEditor';
 import {
   createCodespaceShareMessage,
-  fetchCodespaces,
-  getCodespaceUrl,
   type Codespace,
 } from './src/GitHubApi';
+import {
+  openSocialLink,
+  shareScreenshot as shareViewScreenshot,
+  shareText,
+  SOCIAL_LINKS,
+} from './src/SocialController';
+import {useWorkspaceController} from './src/useWorkspaceController';
 
-const TOKEN_SERVICE = 'cloud-dev-companion.github-token';
 const TOKEN_HELP_URL =
   'https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens';
 const TOKEN_CREATE_URL =
@@ -33,14 +33,7 @@ const TOKEN_CREATE_URL =
 const CODESPACES_HELP_URL = 'https://docs.github.com/en/codespaces';
 const SUPPORT_URL = 'https://support.github.com/';
 const BETA_APK_URL =
-  'https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.2.2-beta/Cloud-Dev-Companion-0.2.2-beta.apk';
-const SOCIAL_LINKS: Array<{label: string; url: string; appUrl?: string}> = [
-  {label: 'Instagram', url: 'https://www.instagram.com/', appUrl: 'instagram://app'},
-  {label: 'WhatsApp', url: 'https://www.whatsapp.com/'},
-  {label: 'Facebook', url: 'https://www.facebook.com/'},
-  {label: 'X', url: 'https://x.com/'},
-  {label: 'LinkedIn', url: 'https://www.linkedin.com/'},
-];
+  'https://github.com/xoarty1002-eng/app/releases/latest';
 
 function App() {
   return (
@@ -52,34 +45,32 @@ function App() {
 }
 
 function WorkspaceScreen() {
-  const [tokenInput, setTokenInput] = useState('');
-  const [token, setToken] = useState<string | null>(null);
-  const [codespaces, setCodespaces] = useState<Codespace[]>([]);
-  const [busy, setBusy] = useState(false);
+  const {
+    activeCodespace,
+    busy,
+    closeEditor,
+    codespaces,
+    connect,
+    disconnect,
+    openCodespace,
+    refresh,
+    setTokenInput,
+    status,
+    token,
+    tokenInput,
+  } = useWorkspaceController();
   const [sharingScreenshot, setSharingScreenshot] = useState(false);
-  const [status, setStatus] = useState('Connect GitHub to see your cloud workspaces.');
-  const requestId = useRef(0);
   const scrollViewRef = useRef<ScrollView>(null);
 
-  const openLink = useCallback(async (url: string, appUrl?: string) => {
-    if (appUrl) {
-      try {
-        if (await Linking.canOpenURL(appUrl)) {
-          await Linking.openURL(appUrl);
-          return;
-        }
-      } catch {
-        // Fall back to the public website if the social app is unavailable.
-      }
-    }
+  const openLink = async (url: string, appUrl?: string) => {
     try {
-      await Linking.openURL(url);
+      await openSocialLink(url, appUrl);
     } catch {
       Alert.alert('Unable to open link', 'Check that a browser is available, then try again.');
     }
-  }, []);
+  };
 
-  const shareScreenshot = useCallback(async () => {
+  const shareScreenshot = async () => {
     const scrollView = scrollViewRef.current;
     if (!scrollView) {
       Alert.alert('Screenshot unavailable', 'Wait for the screen to finish loading, then try again.');
@@ -88,19 +79,7 @@ function WorkspaceScreen() {
 
     setSharingScreenshot(true);
     try {
-      const imageUri = await captureRef(scrollView, {
-        format: 'jpg',
-        quality: 0.9,
-        result: 'tmpfile',
-        snapshotContentContainer: true,
-      });
-      await NativeShare.open({
-        title: 'Share Cloud Dev Companion screenshot',
-        url: imageUri,
-        type: 'image/jpeg',
-        failOnCancel: false,
-        useInternalStorage: true,
-      });
+      await shareViewScreenshot(scrollView, 'Share Cloud Dev Companion screenshot');
     } catch {
       Alert.alert(
         'Unable to share screenshot',
@@ -109,118 +88,25 @@ function WorkspaceScreen() {
     } finally {
       setSharingScreenshot(false);
     }
-  }, []);
+  };
 
-  const shareText = useCallback(async (title: string, message: string) => {
+  const shareMessage = async (title: string, message: string) => {
     try {
-      await Share.share({title, message});
+      await shareText(title, message);
     } catch {
       Alert.alert('Unable to share', 'Try again or open the link in your browser.');
     }
-  }, []);
-
-  const loadWorkspaces = useCallback(async (candidate: string, save: boolean) => {
-    const request = ++requestId.current;
-    setBusy(true);
-    setStatus('Connecting securely to GitHub…');
-    try {
-      const result = await fetchCodespaces(candidate);
-      if (request !== requestId.current) {
-        return;
-      }
-      if (save) {
-        const saved = await Keychain.setGenericPassword('github', candidate, {
-          service: TOKEN_SERVICE,
-        });
-        if (!saved) {
-          throw new Error('Android could not securely save the token.');
-        }
-        if (request !== requestId.current) {
-          await Keychain.resetGenericPassword({service: TOKEN_SERVICE});
-          return;
-        }
-      }
-      setToken(candidate);
-      setCodespaces(result);
-      setStatus(
-        result.length === 0
-          ? 'Connected. No Codespaces were found for this account.'
-          : `Connected · ${result.length} Codespace${result.length === 1 ? '' : 's'}`,
-      );
-    } catch (error) {
-      if (request !== requestId.current) {
-        return;
-      }
-      setStatus(
-        error instanceof Error ? error.message : 'Could not connect to GitHub. Try again.',
-      );
-    } finally {
-      if (request === requestId.current) {
-        setBusy(false);
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    Keychain.getGenericPassword({service: TOKEN_SERVICE})
-      .then(saved => {
-        if (active && saved) {
-          loadWorkspaces(saved.password, false);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setStatus('Could not read the saved token. Connect again to continue.');
-        }
-      });
-    return () => {
-      active = false;
-      requestId.current += 1;
-    };
-  }, [loadWorkspaces]);
-
-  const connect = () => {
-    const candidate = tokenInput.trim();
-    if (!candidate) {
-      setStatus('Enter a GitHub token with the codespace scope.');
-      return;
-    }
-    setTokenInput('');
-    loadWorkspaces(candidate, true);
   };
 
-  const refresh = () => {
-    if (token) {
-      loadWorkspaces(token, false);
-    } else {
-      setStatus('Connect with a GitHub token before refreshing.');
-    }
-  };
-
-  const disconnect = async () => {
-    requestId.current += 1;
-    setBusy(false);
-    try {
-      await Keychain.resetGenericPassword({service: TOKEN_SERVICE});
-      setToken(null);
-      setCodespaces([]);
-      setStatus('Disconnected. The saved token was removed from this device.');
-    } catch {
-      setStatus('Could not remove the saved token. Try again.');
-    }
-  };
-
-  const openCodespace = async (codespace: Codespace) => {
-    try {
-      await Linking.openURL(getCodespaceUrl(codespace));
-    } catch {
-      Alert.alert(
-        'Unable to open Codespace',
-        'Check that your browser is available and that you are signed in to GitHub.',
-      );
-    }
-  };
+  if (activeCodespace) {
+    return (
+      <CodespaceEditor
+        codespace={activeCodespace.codespace}
+        onClose={closeEditor}
+        sourceUrl={activeCodespace.url}
+      />
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -242,7 +128,7 @@ function WorkspaceScreen() {
               </View>
             </View>
             <View style={styles.betaPill}>
-              <Text style={styles.betaText}>BETA 0.2.2</Text>
+              <Text style={styles.betaText}>BETA 0.3.0</Text>
             </View>
           </View>
 
@@ -250,7 +136,7 @@ function WorkspaceScreen() {
             <Text style={styles.eyebrow}>YOUR CLOUD WORK, ON MOBILE</Text>
             <Text style={styles.heroTitle}>Pick up where{'\n'}your code lives.</Text>
             <Text style={styles.heroBody}>
-              View your GitHub Codespaces and open a workspace in your browser.
+              View your GitHub Codespaces and continue in the in-app VS Code Web editor.
             </Text>
           </View>
 
@@ -366,7 +252,7 @@ function WorkspaceScreen() {
                   codespace={codespace}
                   onOpen={() => openCodespace(codespace)}
                   onShare={() =>
-                    shareText(
+                    shareMessage(
                       `Share ${codespace.displayName}`,
                       createCodespaceShareMessage(codespace),
                     )
@@ -391,15 +277,16 @@ function WorkspaceScreen() {
               />
               <SupportLink
                 label="Share beta APK"
-                onPress={() => shareText('Cloud Dev Companion beta', BETA_APK_URL)}
+                onPress={() => shareMessage('Cloud Dev Companion beta', BETA_APK_URL)}
               />
             </View>
           </View>
 
           <View style={styles.socialCard}>
-            <Text style={styles.supportHeading}>Open a social app</Text>
+            <Text style={styles.supportHeading}>Social controller</Text>
             <Text style={styles.cardBody}>
-              Links open in the installed app when Android supports it, or in your browser.
+              Share workspace links or screenshots with Android’s chooser, then review and post
+              from the social app. GitHub credentials are never included.
             </Text>
             <View style={styles.supportLinks}>
               {SOCIAL_LINKS.map(social => (

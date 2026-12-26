@@ -62,9 +62,28 @@ jobs:
       - name: Build standalone beta APK
         working-directory: android-companion/android
         run: ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx2g -XX:MaxMetaspaceSize=512m" :app:assembleRelease
+      - name: Verify fresh install with CI debug signing
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            curl -fsSL --retry 3 \
+              https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.2.2-beta/Cloud-Dev-Companion-0.2.2-beta.apk \
+              -o "$RUNNER_TEMP/cloud-dev-companion-0.2.2-beta.apk"
+            adb install "$RUNNER_TEMP/cloud-dev-companion-0.2.2-beta.apk"
+            adb shell dumpsys package dev.cloudcompanion.android | grep -q 'versionCode=4'
+            adb uninstall dev.cloudcompanion.android
+            adb install android-companion/android/app/build/outputs/apk/release/app-release.apk
+            adb shell dumpsys package dev.cloudcompanion.android | grep -q 'versionCode=6'
+            adb shell monkey -p dev.cloudcompanion.android 1
       - uses: actions/upload-artifact@v4
         with:
-          name: cloud-dev-companion-0.2.2-beta-release
+          name: cloud-dev-companion-0.3.0-release
           path: android-companion/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
