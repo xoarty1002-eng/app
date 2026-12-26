@@ -1,18 +1,20 @@
 # Cloud Dev Companion for Android
 
-An independent React Native beta for viewing existing GitHub Codespaces and continuing in a browser on Android. It is not a Copilot port, does not include coding agents, and is not affiliated with GitHub.
+An independent React Native beta for viewing and opening GitHub Codespaces on Android. It is not a Copilot port, does not include coding agents, and is not affiliated with GitHub.
 
 ## Download beta
 
-[Download the latest published Cloud Dev Companion 0.2.2-beta APK](https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.2.2-beta/Cloud-Dev-Companion-0.2.2-beta.apk)
+[Download the latest published Cloud Dev Companion 0.3.0-beta APK](https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.3.0-beta/Cloud-Dev-Companion-0.3.0-beta.apk)
 
-Version 0.2.2-beta is currently the latest published APK. Version 0.3.0 is in development and does not have a published APK yet.
+Version 0.3.0-beta is currently the latest published APK. Version 0.4.0 is in development and does not have a published APK yet.
 
 ## Features
 
 - Connect with a dedicated GitHub personal access token (classic) with `codespace` and `public_repo` scopes for Codespaces and public repository creation.
 - Keep the saved credential in Android Keystore and automatically refresh GitHub data when the app returns from the background; temporary network errors do not erase the token.
-- List up to 100 Codespaces and open the browser-based VS Code editor in Chrome or the selected default browser.
+- List up to 100 Codespaces and open the browser-based VS Code editor in the app or the browser selected in settings.
+- Open the browser-based Codespaces editor inside the app by default, with native back/reload controls and an always-available Chrome handoff. The in-app browser uses a separate GitHub web session; sign in there if prompted.
+- Download files from the in-app browser to Android Downloads. Android handles any installation prompt only after the user opens a downloaded APK; the app never silently installs packages.
 - Browse the signed-in user's public repositories and open pull requests in those public repositories. Private repositories are filtered out.
 - Create public repositories with an initial README, then request a Codespace from any of the listed public repositories. Creating a Codespace may incur GitHub billing charges and requires confirmation in the app.
 - Choose system, light, or dark theme; adjust companion text size; and choose Chrome or the default browser for links.
@@ -25,19 +27,19 @@ Version 0.2.2-beta is currently the latest published APK. Version 0.3.0 is in de
 - Open official Instagram, WhatsApp, Facebook, X, LinkedIn, Codespaces documentation, and GitHub Support links in the installed app or browser.
 - Send requests directly to `api.github.com`; there is no companion server, analytics, or token collection.
 
-Social links and the Android share sheet do not access social accounts or require social/storage/contact permissions. The app requests only Internet access; it does not request biometric authentication. Android's system share sheet lets the user choose a compatible installed app and review the content before posting. Screenshots may contain private code; inspect them before sharing. The app never adds or shares the saved GitHub token.
+Social links and the Android share sheet do not access social accounts or require social/storage/contact permissions. The app requests Internet access and, only on Android 9 or older when downloading a file, external-storage permission. It does not request biometric authentication or package-install permission. Android's system share sheet lets the user choose a compatible installed app and review the content before posting. Screenshots may contain private code; inspect them before sharing. The app never adds or shares the saved GitHub token.
 
 Chrome controls whether a site is installable as a PWA. If the site is not installable, Chrome may offer Add to Home screen as a browser shortcut instead. This companion cannot add an install button to GitHub's pages or promise installation of `github.dev`, which is operated by GitHub. A Trusted Web Activity also requires the website owner to verify the Android app through Digital Asset Links; this project does not own GitHub's domains. Chrome uses the device's installed keyboard, including Microsoft SwiftKey.
 
-Compatibility: the companion supports Android 7.0 (API 24) and newer; CI targets Android 16 (API 36). It hands the validated HTTPS Codespaces URL to Chrome using its Android URL scheme, then falls back to the user's default browser if Chrome is unavailable. Chrome/PWA installation support is controlled by Chrome and the website; a physical-device check is needed to verify the menu options for each Codespace URL.
+Compatibility: the companion supports Android 7.0 (API 24) and newer; CI targets Android 16 (API 36). The in-app browser loads secure HTTPS pages and hands downloads to Android Downloads. The Chrome fallback uses Chrome's Android URL scheme, then the user's default browser if Chrome is unavailable. Chrome/PWA installation support is controlled by Chrome and the website; use the Chrome handoff when the site offers installation.
 
 Screenshot sharing captures only the companion screen; it does not capture another app or publish anything automatically. Android's share sheet hands the image to a compatible app selected by the user.
 
-This beta can request creation of a Codespace from a public repository, but it does not stop or modify existing Codespaces, run coding agents, or provide a native IDE. The editor is GitHub's browser-based VS Code experience hosted in Chrome. Copilot Chat can be used there if it is available to the signed-in GitHub account, but the companion does not read chat history or extract chat-generated links; users can use Chrome's normal selection/copy and sharing tools.
+This beta can request creation of a Codespace from a public repository, but it does not stop or modify existing Codespaces, run coding agents, or provide a native IDE. The editor is GitHub's browser-based VS Code experience. GitHub web sign-in inside the in-app browser is separate from Chrome's cookies. Chrome remains available for full browser compatibility and for Chrome's own install or Add to Home screen menu; the companion cannot install a third-party website as a PWA or make `github.dev` installable. Copilot Chat can be used there if available to the signed-in GitHub account, but the companion does not read chat history or extract chat-generated links.
 
 ## App structure
 
-The app follows a lightweight model-view-controller separation: `src/GitHubApi.ts` owns GitHub data and URL validation; `src/useWorkspaceController.ts` owns workspace and public-data loading plus user-triggered creation; `src/useClipboardConsole.ts` owns native clipboard actions; `src/AppSettings.ts` persists display preferences; `src/ChromeController.ts` handles browser handoff; `src/SocialController.ts` owns native link and share-sheet actions; and `App.tsx` plus `src/CodespaceChrome.tsx` render the screens.
+The app follows a lightweight model-view-controller separation: `src/GitHubApi.ts` owns GitHub data and URL validation; `src/useWorkspaceController.ts` owns workspace and public-data loading plus user-triggered creation; `src/useClipboardConsole.ts` owns native clipboard actions; `src/AppSettings.ts` persists display preferences; `src/ChromeController.ts` handles browser handoff; `src/SocialController.ts` owns native link and share-sheet actions; and `App.tsx`, `src/CodespaceBrowser.tsx`, and `src/CodespaceChrome.tsx` render the screens.
 
 ## Build and test
 
@@ -61,4 +63,4 @@ Create a dedicated personal access token (classic) with `codespace` and `public_
 
 ## Beta and signing
 
-Version `0.3.0` is signed with the CI runner's temporary Android debug key to avoid requiring signing passwords. Users must uninstall 0.2.2 before installing it; uninstalling removes the locally saved GitHub token, so reconnect after installation. The debug key changes on each CI run, so every later APK built this way also requires uninstalling the previous app first. Do not use this preview for sensitive production workflows. Huawei AppGallery submission is canceled and has not been attempted.
+Version `0.3.0` is signed with the CI runner's temporary Android debug key to avoid requiring signing passwords. Version 0.4.0 will use the same CI signing approach. Users must uninstall 0.3.0 before installing 0.4.0; uninstalling removes the locally saved GitHub token, so reconnect after installation. The debug key changes on each CI run, so every later APK built this way also requires uninstalling the previous app first. Do not use this preview for sensitive production workflows. Huawei AppGallery submission is canceled and has not been attempted.

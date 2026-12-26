@@ -24,6 +24,7 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { CodespaceChrome } from './src/CodespaceChrome';
+import { CodespaceBrowser } from './src/CodespaceBrowser';
 import {
   type GitHubPullRequest,
   type GitHubRepository,
@@ -262,15 +263,18 @@ function WorkspaceScreen({ themeMode }: { themeMode: 'light' | 'dark' }) {
   };
 
   if (activeCodespace) {
-    return (
-      <CodespaceChrome
-        codespace={activeCodespace.codespace}
-        onClose={closeEditor}
-        preferChrome={settings.preferChrome}
-        sourceUrl={activeCodespace.url}
-        textScale={settings.textScale}
-        themeMode={themeMode}
-      />
+    const codespaceBrowserProps = {
+      codespace: activeCodespace.codespace,
+      onClose: closeEditor,
+      preferChrome: settings.preferChrome,
+      sourceUrl: activeCodespace.url,
+      textScale: settings.textScale,
+      themeMode,
+    };
+    return settings.openCodespacesInApp ? (
+      <CodespaceBrowser {...codespaceBrowserProps} />
+    ) : (
+      <CodespaceChrome {...codespaceBrowserProps} />
     );
   }
 
@@ -299,7 +303,7 @@ function WorkspaceScreen({ themeMode }: { themeMode: 'light' | 'dark' }) {
               </View>
             </View>
             <View style={styles.betaPill}>
-              <Text style={styles.betaText}>BETA 0.3.0</Text>
+              <Text style={styles.betaText}>BETA 0.4.0</Text>
             </View>
           </View>
 
@@ -309,8 +313,8 @@ function WorkspaceScreen({ themeMode }: { themeMode: 'light' | 'dark' }) {
               Pick up where{'\n'}your code lives.
             </Text>
             <Text style={styles.heroBody}>
-              Browse your GitHub work and continue in Chrome, using the Android
-              system keyboard.
+              Browse your GitHub work and continue in this app or Chrome, using
+              the Android system keyboard.
             </Text>
           </View>
 
@@ -1036,7 +1040,25 @@ function SettingsSection({
           />
         ))}
       </View>
-      <Text style={styles.settingLabel}>Open Codespaces with</Text>
+      <Text style={styles.settingLabel}>Codespace editor</Text>
+      <View style={styles.settingOptions}>
+        <SettingOption
+          label="This app"
+          selected={settings.openCodespacesInApp}
+          onPress={() => settings.updateOpenCodespacesInApp(true)}
+        />
+        <SettingOption
+          label="Chrome handoff"
+          selected={!settings.openCodespacesInApp}
+          onPress={() => settings.updateOpenCodespacesInApp(false)}
+        />
+      </View>
+      <Text style={styles.cardBody}>
+        The in-app editor uses its own GitHub web session. Sign in there if
+        prompted; use Chrome to reuse your browser session or install a website
+        when Chrome offers that option.
+      </Text>
+      <Text style={styles.settingLabel}>Open external links with</Text>
       <View style={styles.settingOptions}>
         <SettingOption
           label="Google Chrome"

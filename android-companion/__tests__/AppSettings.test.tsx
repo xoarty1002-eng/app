@@ -36,6 +36,9 @@ describe('useAppSettings', () => {
       if (key.endsWith('.prefer-chrome')) {
         return 'false';
       }
+      if (key.endsWith('.open-codespaces-in-app')) {
+        return 'false';
+      }
       return null;
     });
 
@@ -48,11 +51,13 @@ describe('useAppSettings', () => {
     expect(currentSettings.theme).toBe('light');
     expect(currentSettings.textScale).toBe(1.15);
     expect(currentSettings.preferChrome).toBe(false);
+    expect(currentSettings.openCodespacesInApp).toBe(false);
 
     await act(async () => {
       currentSettings.updateTheme('dark');
       currentSettings.updateTextScale(1.3);
       currentSettings.updatePreferChrome(true);
+      currentSettings.updateOpenCodespacesInApp(true);
     });
 
     expect(AsyncStorage.setItem).toHaveBeenCalledWith(
@@ -67,6 +72,21 @@ describe('useAppSettings', () => {
       'cloud-dev-companion.prefer-chrome',
       'true',
     );
+    expect(AsyncStorage.setItem).toHaveBeenCalledWith(
+      'cloud-dev-companion.open-codespaces-in-app',
+      'true',
+    );
+    await act(async () => screen.unmount());
+  });
+
+  it('defaults to the in-app Codespace editor', async () => {
+    let screen!: renderer.ReactTestRenderer;
+    await act(async () => {
+      screen = renderer.create(<SettingsHarness />);
+      await Promise.resolve();
+    });
+
+    expect(currentSettings.openCodespacesInApp).toBe(true);
     await act(async () => screen.unmount());
   });
 
