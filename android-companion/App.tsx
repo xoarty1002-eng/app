@@ -303,7 +303,7 @@ function WorkspaceScreen({ themeMode }: { themeMode: 'light' | 'dark' }) {
               </View>
             </View>
             <View style={styles.betaPill}>
-              <Text style={styles.betaText}>BETA 0.4.0</Text>
+              <Text style={styles.betaText}>BETA 0.4.1</Text>
             </View>
           </View>
 

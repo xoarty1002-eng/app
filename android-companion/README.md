@@ -4,9 +4,9 @@ An independent React Native beta for viewing and opening GitHub Codespaces on An
 
 ## Download beta
 
-[Download the Cloud Dev Companion 0.4.0-beta APK](https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.4.0-beta/Cloud-Dev-Companion-0.4.0-beta.apk)
+[Download the latest Cloud Dev Companion beta APK](https://github.com/xoarty1002-eng/app/releases/latest)
 
-Version 0.4.0-beta is the latest published APK. It opens Codespaces in the app by default and keeps Chrome available for compatibility and site-managed installation.
+Version 0.4.1 is in development. The latest published APK is 0.4.0-beta; it opens Codespaces in the app by default and keeps Chrome available for compatibility and site-managed installation.
 
 ## Features
 
@@ -63,4 +63,4 @@ Create a dedicated personal access token (classic) with `codespace` and `public_
 
 ## Beta and signing
 
-Version `0.4.0` is signed with the CI runner's temporary Android debug key to avoid requiring signing passwords. Users must uninstall 0.3.0 before installing 0.4.0; uninstalling removes the locally saved GitHub token, so reconnect after installation. The debug key changes on each CI run, so every later APK built this way also requires uninstalling the previous app first. Do not use this preview for sensitive production workflows. Huawei AppGallery submission is canceled and has not been attempted.
+Version `0.4.1` is signed with the CI runner's temporary Android debug key to avoid requiring signing passwords. Users must uninstall the previous beta before installing this build; uninstalling removes the locally saved GitHub token, so reconnect after installation. The debug key changes on each CI run, so every later APK built this way also requires uninstalling the previous app first. Do not use this preview for sensitive production workflows. Huawei AppGallery submission is canceled and has not been attempted.
