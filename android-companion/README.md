@@ -12,6 +12,7 @@ Version 0.2.2-beta is currently the latest published APK. Version 0.3.0 is in de
 
 - Connect with a dedicated GitHub personal access token (classic) with the `codespace` scope.
 - List up to 100 Codespaces and open the browser-based VS Code editor inside the app.
+- Copy selected chat text from the embedded WebView and use an app-only code-key panel for symbols or custom text.
 - Capture a screenshot of the open Codespace editor and share it with a user-selected Android app.
 - Sign in to GitHub in the embedded editor if prompted; WebView sign-in is separate from Chrome.
 - Share a Codespace name, repository, and GitHub URL with the native Android share sheet. Choose Instagram or any compatible installed app there; Instagram may not accept plain-text links in every share flow.
@@ -20,6 +21,10 @@ Version 0.2.2-beta is currently the latest published APK. Version 0.3.0 is in de
 - Store the token through Android Keystore-backed secure storage. Requests go directly to `api.github.com`; there is no companion server, analytics, or token collection.
 
 Social links and the Android share sheet do not access social accounts or require social/storage/contact permissions. The app requests only Internet access; it does not request biometric authentication. Android's system share sheet lets the user choose a compatible installed app and review the content before posting. Screenshots may contain private code; inspect them before sharing. The app never adds or shares the saved GitHub token.
+
+The editor's **Copy selection** action copies selected text from trusted GitHub/Codespaces pages to Android's system clipboard. The app-only **Code keys** panel copies common symbols or custom text so the user can paste them with the current Android keyboard, including Microsoft SwiftKey. It is not a replacement keyboard or an Android input method and requests no keyboard permissions. Clipboard contents are managed by Android and may be visible to the user or other apps; avoid copying secrets. Text selection depends on the page's DOM: Copilot Chat text is selectable, but editor-rendered code may require VS Code's own copy command or Android's long-press selection.
+
+Compatibility: the app supports Android API 24 and newer, and uses the device's installed Android System WebView/Chrome provider for the embedded editor. Keep that provider updated. The app-only code panel uses Android's clipboard API and is independent of the installed keyboard. A physical-device check is still needed for long-press selection, clipboard behavior, and editor layouts across different WebView provider versions.
 
 Screenshot sharing captures only the companion screen; it does not capture another app or publish anything automatically. Android's share sheet hands the image to a compatible app selected by the user.
 
