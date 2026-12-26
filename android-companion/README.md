@@ -1,15 +1,16 @@
 # Cloud Dev Companion for Android
 
-An independent React Native beta for viewing existing GitHub Codespaces and opening them in a browser. It is not a Copilot port, does not include coding agents, and is not affiliated with GitHub.
+An independent React Native beta for viewing existing GitHub Codespaces and opening VS Code Web inside the app. It is not a Copilot port, does not include coding agents, and is not affiliated with GitHub.
 
 ## Download beta
 
-[Download Cloud Dev Companion 0.2.2-beta APK](https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.2.2-beta/Cloud-Dev-Companion-0.2.2-beta.apk)
+[Download Cloud Dev Companion 0.2.3-beta APK](https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.2.3-beta/Cloud-Dev-Companion-0.2.3-beta.apk)
 
 ## Features
 
 - Connect with a dedicated GitHub personal access token (classic) with the `codespace` scope.
-- List up to 100 Codespaces and open a workspace in the device browser.
+- List up to 100 Codespaces and open the browser-based VS Code editor inside the app.
+- Sign in to GitHub in the embedded editor if prompted; WebView sign-in is separate from Chrome.
 - Share a Codespace name, repository, and GitHub URL with the native Android share sheet. Choose Instagram or any compatible installed app there; Instagram may not accept plain-text links in every share flow.
 - Open Instagram directly when installed, with a web fallback, and share a captured companion-screen image through Android's image share sheet.
 - Open official Instagram, WhatsApp, Facebook, X, LinkedIn, Codespaces documentation, and GitHub Support links in the installed app or browser.
@@ -19,7 +20,7 @@ Social links and the Android share sheet do not access social accounts or requir
 
 Screenshot sharing captures only the companion screen; it does not capture another app or publish anything automatically. Android's share sheet hands the image to a compatible app selected by the user.
 
-This beta does not create, stop, or edit Codespaces, run coding agents, or provide an IDE.
+This beta does not create, stop, or edit Codespaces, run coding agents, or provide a native IDE. The editor is GitHub's browser-based VS Code experience hosted in an Android WebView.
 
 ## Build and test
 
@@ -35,7 +36,7 @@ cd android
 ./gradlew :app:assembleRelease
 ```
 
-The standalone APK is written to `android/app/build/outputs/apk/release/app-release.apk`. Instrumentation tests need a running Android emulator or device. The minimum Android version is API 24.
+The standalone APK is written to `android/app/build/outputs/apk/release/app-release.apk`. CI runs the instrumentation tests and verifies an APK update by installing the previous beta before installing the new APK with `adb install -r`. The minimum Android version is API 24.
 
 ## Connect
 
@@ -43,4 +44,4 @@ Create a dedicated personal access token (classic) with the `codespace` scope. T
 
 ## Beta and signing
 
-Version `0.2.2-beta` is a development preview. CI produces a standalone APK with the JavaScript bundle included. It is debug-signed, not a stable release; future builds signed with a different key may require uninstalling the previous build. Do not use this preview for sensitive production workflows.
+Version `0.2.3-beta` is a development preview. CI uses the signing key supplied through the repository Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`; it must be the same key that signed the published 0.2.2 beta for in-place upgrades to work. Local release builds without these environment variables use the local debug key and cannot update the published beta. Do not use this preview for sensitive production workflows.

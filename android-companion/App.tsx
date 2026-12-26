@@ -18,6 +18,7 @@ import * as Keychain from 'react-native-keychain';
 import NativeShare from 'react-native-share';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {captureRef} from 'react-native-view-shot';
+import {CodespaceEditor} from './src/CodespaceEditor';
 import {
   createCodespaceShareMessage,
   fetchCodespaces,
@@ -33,7 +34,7 @@ const TOKEN_CREATE_URL =
 const CODESPACES_HELP_URL = 'https://docs.github.com/en/codespaces';
 const SUPPORT_URL = 'https://support.github.com/';
 const BETA_APK_URL =
-  'https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.2.2-beta/Cloud-Dev-Companion-0.2.2-beta.apk';
+  'https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.2.3-beta/Cloud-Dev-Companion-0.2.3-beta.apk';
 const SOCIAL_LINKS: Array<{label: string; url: string; appUrl?: string}> = [
   {label: 'Instagram', url: 'https://www.instagram.com/', appUrl: 'instagram://app'},
   {label: 'WhatsApp', url: 'https://www.whatsapp.com/'},
@@ -55,11 +56,16 @@ function WorkspaceScreen() {
   const [tokenInput, setTokenInput] = useState('');
   const [token, setToken] = useState<string | null>(null);
   const [codespaces, setCodespaces] = useState<Codespace[]>([]);
+  const [activeCodespace, setActiveCodespace] = useState<{
+    codespace: Codespace;
+    url: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [sharingScreenshot, setSharingScreenshot] = useState(false);
   const [status, setStatus] = useState('Connect GitHub to see your cloud workspaces.');
   const requestId = useRef(0);
   const scrollViewRef = useRef<ScrollView>(null);
+  const closeEditor = useCallback(() => setActiveCodespace(null), []);
 
   const openLink = useCallback(async (url: string, appUrl?: string) => {
     if (appUrl) {
@@ -211,16 +217,23 @@ function WorkspaceScreen() {
     }
   };
 
-  const openCodespace = async (codespace: Codespace) => {
+  const openCodespace = (codespace: Codespace) => {
     try {
-      await Linking.openURL(getCodespaceUrl(codespace));
+      setActiveCodespace({codespace, url: getCodespaceUrl(codespace)});
     } catch {
-      Alert.alert(
-        'Unable to open Codespace',
-        'Check that your browser is available and that you are signed in to GitHub.',
-      );
+      Alert.alert('Invalid Codespace link', 'GitHub returned an unexpected Codespace URL.');
     }
   };
+
+  if (activeCodespace) {
+    return (
+      <CodespaceEditor
+        codespace={activeCodespace.codespace}
+        onClose={closeEditor}
+        sourceUrl={activeCodespace.url}
+      />
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -242,7 +255,7 @@ function WorkspaceScreen() {
               </View>
             </View>
             <View style={styles.betaPill}>
-              <Text style={styles.betaText}>BETA 0.2.2</Text>
+              <Text style={styles.betaText}>BETA 0.2.3</Text>
             </View>
           </View>
 
@@ -250,7 +263,7 @@ function WorkspaceScreen() {
             <Text style={styles.eyebrow}>YOUR CLOUD WORK, ON MOBILE</Text>
             <Text style={styles.heroTitle}>Pick up where{'\n'}your code lives.</Text>
             <Text style={styles.heroBody}>
-              View your GitHub Codespaces and open a workspace in your browser.
+              View your GitHub Codespaces and continue in the in-app VS Code Web editor.
             </Text>
           </View>
 

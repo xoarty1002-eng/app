@@ -35,6 +35,24 @@ jobs:
           packages: platform-tools
       - name: Install Android SDK
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006" "cmake;3.22.1" "emulator"
+      - name: Configure release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || \
+             [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::Configure all four Android signing secrets with the original 0.2.2 signing key."
+            exit 1
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/companion-signing-key.jks"
+          test -s "$RUNNER_TEMP/companion-signing-key.jks"
+          printf 'ANDROID_KEYSTORE_FILE=%s\n' "$RUNNER_TEMP/companion-signing-key.jks" >> "$GITHUB_ENV"
+          printf 'ANDROID_KEYSTORE_PASSWORD=%s\n' "$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          printf 'ANDROID_KEY_ALIAS=%s\n' "$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+          printf 'ANDROID_KEY_PASSWORD=%s\n' "$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
       - name: Install JavaScript dependencies
         working-directory: android-companion
         run: npm ci
@@ -62,9 +80,27 @@ jobs:
       - name: Build standalone beta APK
         working-directory: android-companion/android
         run: ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx2g -XX:MaxMetaspaceSize=512m" :app:assembleRelease
+      - name: Verify upgrade from the previous beta
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            curl -fsSL --retry 3 \
+              https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.2.2-beta/Cloud-Dev-Companion-0.2.2-beta.apk \
+              -o "$RUNNER_TEMP/cloud-dev-companion-0.2.2-beta.apk"
+            adb install "$RUNNER_TEMP/cloud-dev-companion-0.2.2-beta.apk"
+            adb shell dumpsys package dev.cloudcompanion.android | grep -q 'versionCode=4'
+            adb install -r android-companion/android/app/build/outputs/apk/release/app-release.apk
+            adb shell dumpsys package dev.cloudcompanion.android | grep -q 'versionCode=5'
+            adb shell monkey -p dev.cloudcompanion.android 1
       - uses: actions/upload-artifact@v4
         with:
-          name: cloud-dev-companion-0.2.2-beta-release
+          name: cloud-dev-companion-0.2.3-beta-release
           path: android-companion/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14

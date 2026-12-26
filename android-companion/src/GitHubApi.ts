@@ -61,7 +61,19 @@ export function getCodespaceUrl(codespace: Codespace): string {
   const candidate =
     codespace.webUrl ||
     `https://github.com/codespaces/${encodeURIComponent(codespace.name)}`;
-  if (!/^https:\/\/github\.com(?:\/[^\s]*)?$/i.test(candidate)) {
+  const match = /^https:\/\/([^/?#\s]+)(\/[^?#\s]*)?(?:[?#][^\s]*)?$/i.exec(candidate);
+  const host = match?.[1].toLowerCase() ?? '';
+  const path = match?.[2] ?? '/';
+  const isGitHubCodespacesPage =
+    host === 'github.com' && path.startsWith('/codespaces/');
+  const isCodespaceWebEditor =
+    host.endsWith('.github.dev') && host !== 'github.dev';
+  if (
+    !match ||
+    host.includes('@') ||
+    host.includes(':') ||
+    (!isGitHubCodespacesPage && !isCodespaceWebEditor)
+  ) {
     throw new Error('GitHub returned an unexpected Codespace link.');
   }
   return candidate;
