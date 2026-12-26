@@ -44,7 +44,7 @@ jobs:
         run: |
           if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || \
              [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
-            echo "::error::Configure all four Android signing secrets with the original 0.2.2 signing key."
+            echo "::error::Configure all four Android signing secrets with the persistent 0.3.0 release signing key."
             exit 1
           fi
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/companion-signing-key.jks"
@@ -80,7 +80,7 @@ jobs:
       - name: Build standalone beta APK
         working-directory: android-companion/android
         run: ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx2g -XX:MaxMetaspaceSize=512m" :app:assembleRelease
-      - name: Verify upgrade from the previous beta
+      - name: Verify fresh install after the one-time signing-key transition
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
@@ -95,12 +95,13 @@ jobs:
               -o "$RUNNER_TEMP/cloud-dev-companion-0.2.2-beta.apk"
             adb install "$RUNNER_TEMP/cloud-dev-companion-0.2.2-beta.apk"
             adb shell dumpsys package dev.cloudcompanion.android | grep -q 'versionCode=4'
-            adb install -r android-companion/android/app/build/outputs/apk/release/app-release.apk
-            adb shell dumpsys package dev.cloudcompanion.android | grep -q 'versionCode=5'
+            adb uninstall dev.cloudcompanion.android
+            adb install android-companion/android/app/build/outputs/apk/release/app-release.apk
+            adb shell dumpsys package dev.cloudcompanion.android | grep -q 'versionCode=6'
             adb shell monkey -p dev.cloudcompanion.android 1
       - uses: actions/upload-artifact@v4
         with:
-          name: cloud-dev-companion-0.2.3-beta-release
+          name: cloud-dev-companion-0.3.0-release
           path: android-companion/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14

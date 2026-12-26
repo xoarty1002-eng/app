@@ -33,7 +33,7 @@ const TOKEN_CREATE_URL =
 const CODESPACES_HELP_URL = 'https://docs.github.com/en/codespaces';
 const SUPPORT_URL = 'https://support.github.com/';
 const BETA_APK_URL =
-  'https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.2.2-beta/Cloud-Dev-Companion-0.2.2-beta.apk';
+  'https://github.com/xoarty1002-eng/app/releases/latest';
 
 function App() {
   return (
@@ -128,7 +128,7 @@ function WorkspaceScreen() {
               </View>
             </View>
             <View style={styles.betaPill}>
-              <Text style={styles.betaText}>BETA 0.2.3</Text>
+              <Text style={styles.betaText}>BETA 0.3.0</Text>
             </View>
           </View>
 

@@ -4,9 +4,9 @@ An independent React Native beta for viewing existing GitHub Codespaces and open
 
 ## Download beta
 
-[Download the latest published Cloud Dev Companion 0.2.2-beta APK](https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.2.2-beta/Cloud-Dev-Companion-0.2.2-beta.apk)
+[Download the latest published Cloud Dev Companion APK](https://github.com/xoarty1002-eng/app/releases/latest)
 
-Version 0.2.3-beta is in development and does not have a published APK yet.
+Version 0.2.2-beta is currently the latest published APK. Version 0.3.0 is in development and does not have a published APK yet.
 
 ## Features
 
@@ -43,7 +43,7 @@ cd android
 ./gradlew :app:assembleRelease
 ```
 
-The standalone APK is written to `android/app/build/outputs/apk/release/app-release.apk`. CI runs the instrumentation tests and verifies an APK update by installing the previous beta before installing the new APK with `adb install -r`. The minimum Android version is API 24.
+The standalone APK is written to `android/app/build/outputs/apk/release/app-release.apk`. CI runs the instrumentation tests and verifies a clean install after uninstalling 0.2.2, because the old release's ephemeral debug signing key was not retained. The minimum Android version is API 24.
 
 ## Connect
 
@@ -51,4 +51,4 @@ Create a dedicated personal access token (classic) with the `codespace` scope. T
 
 ## Beta and signing
 
-Version `0.2.3-beta` is a development preview. CI uses the signing key supplied through the repository Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`; it must be the same key that signed the published 0.2.2 beta for in-place upgrades to work. Local release builds without these environment variables use the local debug key and cannot update the published beta. Do not use this preview for sensitive production workflows.
+Version `0.3.0` starts a new signing identity. Users must uninstall 0.2.2 before installing it; uninstalling removes the locally saved GitHub token, so reconnect after installation. CI uses a persistent keystore configured through repository Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. Keep the same keystore for all future releases so later updates install in place. Local release builds without these environment variables use the local debug key and cannot update the published APK. Do not use this preview for sensitive production workflows.
