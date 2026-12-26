@@ -13,6 +13,7 @@ export interface GitHubRepository {
   language: string;
   htmlUrl: string;
   updatedAt: string;
+  defaultBranch: string;
 }
 
 export interface GitHubPullRequest {
@@ -153,13 +154,20 @@ export async function fetchCodespaces(token: string): Promise<Codespace[]> {
   return parseCodespaces(body);
 }
 
-async function fetchGitHubJson(url: string, token: string): Promise<unknown> {
+async function fetchGitHubJson(
+  url: string,
+  token: string,
+  request: { method?: 'POST'; body?: Record<string, unknown> } = {},
+): Promise<unknown> {
   const response = await fetch(url, {
+    method: request.method,
     headers: {
       Accept: 'application/vnd.github+json',
       Authorization: `Bearer ${token}`,
       'X-GitHub-Api-Version': '2022-11-28',
+      'Content-Type': 'application/json',
     },
+    ...(request.body ? { body: JSON.stringify(request.body) } : {}),
   });
   const body = await response.text();
   if (!response.ok) {
@@ -177,9 +185,7 @@ async function fetchGitHubJson(url: string, token: string): Promise<unknown> {
   try {
     return JSON.parse(body) as unknown;
   } catch {
-    throw new Error(
-      'GitHub returned an unreadable public repository response.',
-    );
+    throw new Error('GitHub returned an unreadable API response.');
   }
 }
 
@@ -227,6 +233,8 @@ function parsePublicRepositories(payload: unknown): GitHubRepository[] {
         language: typeof entry.language === 'string' ? entry.language : '',
         htmlUrl,
         updatedAt,
+        defaultBranch:
+          typeof entry.default_branch === 'string' ? entry.default_branch : '',
       };
     })
     .filter(
@@ -279,6 +287,62 @@ function parsePublicPullRequests(
     }
     return [{ id, number, title, repository, htmlUrl, updatedAt }];
   });
+}
+
+export async function createPublicRepository(
+  token: string,
+  name: string,
+  description: string,
+): Promise<GitHubRepository> {
+  const trimmedName = name.trim();
+  if (!trimmedName) {
+    throw new Error('Enter a repository name.');
+  }
+  const payload = await fetchGitHubJson(
+    'https://api.github.com/user/repos',
+    token,
+    {
+      method: 'POST',
+      body: {
+        name: trimmedName,
+        description: description.trim(),
+        private: false,
+        auto_init: true,
+      },
+    },
+  );
+  const [repository] = parsePublicRepositories([payload]);
+  if (!repository) {
+    throw new Error('GitHub did not return the new public repository.');
+  }
+  return repository;
+}
+
+export async function createCodespaceForRepository(
+  token: string,
+  repository: GitHubRepository,
+): Promise<Codespace> {
+  const match = /^([^/]+)\/([^/]+)$/.exec(repository.fullName);
+  if (!match || !repository.defaultBranch) {
+    throw new Error('Choose a repository with a default branch.');
+  }
+  const payload = await fetchGitHubJson(
+    `https://api.github.com/repos/${encodeURIComponent(
+      match[1],
+    )}/${encodeURIComponent(match[2])}/codespaces`,
+    token,
+    {
+      method: 'POST',
+      body: { ref: repository.defaultBranch },
+    },
+  );
+  const [codespace] = parseCodespaces(
+    JSON.stringify({ codespaces: [payload] }),
+  );
+  if (!codespace) {
+    throw new Error('GitHub did not return the new Codespace.');
+  }
+  return codespace;
 }
 
 export async function fetchPublicGitHubOverview(

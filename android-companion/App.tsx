@@ -43,7 +43,7 @@ import { useWorkspaceController } from './src/useWorkspaceController';
 const TOKEN_HELP_URL =
   'https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens';
 const TOKEN_CREATE_URL =
-  'https://github.com/settings/tokens/new?scopes=codespace&description=Cloud%20Dev%20Companion';
+  'https://github.com/settings/tokens/new?scopes=codespace,public_repo&description=Cloud%20Dev%20Companion';
 const CODESPACES_HELP_URL = 'https://docs.github.com/en/codespaces';
 const SUPPORT_URL = 'https://support.github.com/';
 const BETA_APK_URL = 'https://github.com/xoarty1002-eng/app/releases/latest';
@@ -180,6 +180,9 @@ function WorkspaceScreen({ themeMode }: { themeMode: 'light' | 'dark' }) {
     closeEditor,
     codespaces,
     connect,
+    createCodespace,
+    createRepository,
+    creating,
     disconnect,
     githubLogin,
     openCodespace,
@@ -356,7 +359,7 @@ function WorkspaceScreen({ themeMode }: { themeMode: 'light' | 'dark' }) {
                   style={[styles.statusDot, token ? styles.onlineDot : null]}
                 />
                 <Text style={styles.sectionTitle}>
-                  {token ? 'GitHub connected' : 'Connect your account'}
+                  {token ? 'GitHub token saved' : 'Connect your account'}
                 </Text>
               </View>
               <Pressable
@@ -371,8 +374,9 @@ function WorkspaceScreen({ themeMode }: { themeMode: 'light' | 'dark' }) {
             {!token ? (
               <>
                 <Text style={styles.cardBody}>
-                  Use a dedicated personal access token. It is encrypted on this
-                  device and sent directly to GitHub.
+                  Use a dedicated personal access token with codespace and
+                  public_repo scopes. It is encrypted on this device and sent
+                  directly to GitHub.
                 </Text>
                 <TextInput
                   accessibilityLabel="GitHub personal access token"
@@ -380,7 +384,7 @@ function WorkspaceScreen({ themeMode }: { themeMode: 'light' | 'dark' }) {
                   autoCorrect={false}
                   onChangeText={setTokenInput}
                   onSubmitEditing={connect}
-                  placeholder="Paste token with codespace scope"
+                  placeholder="Paste token with codespace and public_repo scopes"
                   placeholderTextColor={colors.muted}
                   returnKeyType="go"
                   secureTextEntry
@@ -408,7 +412,11 @@ function WorkspaceScreen({ themeMode }: { themeMode: 'light' | 'dark' }) {
                   storage.
                 </Text>
                 <View style={styles.actionRow}>
-                  <PrimaryButton disabled={busy} onPress={refresh} compact>
+                  <PrimaryButton
+                    disabled={busy || creating}
+                    onPress={refresh}
+                    compact
+                  >
                     {busy ? 'Refreshing…' : 'Refresh'}
                   </PrimaryButton>
                   <Pressable
@@ -436,7 +444,9 @@ function WorkspaceScreen({ themeMode }: { themeMode: 'light' | 'dark' }) {
             <CodespacesSection
               busy={busy}
               codespaces={codespaces}
+              creating={creating}
               isTablet={isTablet}
+              onCreateCodespace={createCodespace}
               onOpen={openCodespace}
               onRefresh={refresh}
               onShare={codespace =>
@@ -445,6 +455,7 @@ function WorkspaceScreen({ themeMode }: { themeMode: 'light' | 'dark' }) {
                   createCodespaceShareMessage(codespace),
                 )
               }
+              repositories={repositories}
               token={token}
             />
           ) : null}
@@ -453,6 +464,8 @@ function WorkspaceScreen({ themeMode }: { themeMode: 'light' | 'dark' }) {
             <RepositoriesSection
               githubLogin={githubLogin}
               isTablet={isTablet}
+              creating={creating}
+              onCreateRepository={createRepository}
               onOpen={openGitHubUrl}
               publicDataBusy={publicDataBusy}
               publicDataStatus={publicDataStatus}
@@ -551,23 +564,141 @@ function WorkspaceScreen({ themeMode }: { themeMode: 'light' | 'dark' }) {
 function CodespacesSection({
   busy,
   codespaces,
+  creating,
   isTablet,
+  onCreateCodespace,
   onOpen,
   onRefresh,
   onShare,
+  repositories,
   token,
 }: {
   busy: boolean;
   codespaces: Codespace[];
+  creating: boolean;
   isTablet: boolean;
+  onCreateCodespace: (repository: GitHubRepository) => Promise<Codespace>;
   onOpen: (codespace: Codespace) => void;
   onRefresh: () => void;
   onShare: (codespace: Codespace) => void;
+  repositories: GitHubRepository[];
   token: string | null;
 }) {
   const styles = useAppStyles();
+  const [selectedRepositoryId, setSelectedRepositoryId] = useState<
+    number | null
+  >(null);
+  const selectedRepository =
+    repositories.find(repository => repository.id === selectedRepositoryId) ??
+    repositories[0];
+  const confirmCreateCodespace = (repository: GitHubRepository) => {
+    Alert.alert(
+      'Create a Codespace?',
+      `GitHub may charge for Codespaces usage. Create one for ${repository.fullName}?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Create',
+          onPress: async () => {
+            try {
+              const codespace = await onCreateCodespace(repository);
+              Alert.alert(
+                'Codespace requested',
+                `${codespace.displayName} is ${codespace.state.toLowerCase()}.`,
+              );
+            } catch (error) {
+              Alert.alert(
+                'Unable to create Codespace',
+                error instanceof Error
+                  ? error.message
+                  : 'GitHub could not create the Codespace.',
+              );
+            }
+          },
+        },
+      ],
+    );
+  };
   return (
     <>
+      <View style={styles.createCard}>
+        <Text style={styles.sectionTitle}>Create a Codespace</Text>
+        <Text style={styles.cardBody}>
+          Select one of your public repositories. GitHub may bill for compute
+          usage; creation happens only after you confirm.
+        </Text>
+        {!token ? (
+          <Text style={styles.sectionCaption}>
+            Connect GitHub to create a Codespace.
+          </Text>
+        ) : repositories.length === 0 ? (
+          <Text style={styles.sectionCaption}>
+            Create a public repository first or refresh your repository list.
+          </Text>
+        ) : (
+          <>
+            <ScrollView
+              horizontal
+              contentContainerStyle={styles.repositoryPicker}
+              keyboardShouldPersistTaps="handled"
+              showsHorizontalScrollIndicator={false}
+            >
+              {repositories.map(repository => (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{
+                    selected: selectedRepository?.id === repository.id,
+                  }}
+                  key={repository.id}
+                  onPress={() => setSelectedRepositoryId(repository.id)}
+                  style={[
+                    styles.menuButton,
+                    selectedRepository?.id === repository.id
+                      ? styles.menuButtonSelected
+                      : null,
+                  ]}
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.menuButtonText,
+                      selectedRepository?.id === repository.id
+                        ? styles.menuButtonTextSelected
+                        : null,
+                    ]}
+                  >
+                    {repository.fullName}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+            {selectedRepository && !selectedRepository.defaultBranch ? (
+              <Text style={styles.sectionCaption}>
+                This repository has no default branch for a Codespace.
+              </Text>
+            ) : null}
+            <PrimaryButton
+              disabled={
+                busy ||
+                creating ||
+                !selectedRepository ||
+                !selectedRepository.defaultBranch
+              }
+              onPress={() => {
+                if (selectedRepository) {
+                  confirmCreateCodespace(selectedRepository);
+                }
+              }}
+            >
+              {creating
+                ? 'Creating Codespace…'
+                : selectedRepository?.defaultBranch
+                ? `Create Codespace · ${selectedRepository.fullName}`
+                : 'Choose a repository'}
+            </PrimaryButton>
+          </>
+        )}
+      </View>
       <View style={styles.workspaceHeading}>
         <View>
           <Text style={styles.sectionTitle}>Your Codespaces</Text>
@@ -581,7 +712,7 @@ function CodespacesSection({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Refresh Codespaces"
-            disabled={busy}
+            disabled={busy || creating}
             onPress={onRefresh}
             style={styles.refreshIcon}
           >
@@ -628,6 +759,8 @@ function CodespacesSection({
 function RepositoriesSection({
   githubLogin,
   isTablet,
+  creating,
+  onCreateRepository,
   onOpen,
   publicDataBusy,
   publicDataStatus,
@@ -636,6 +769,11 @@ function RepositoriesSection({
 }: {
   githubLogin: string;
   isTablet: boolean;
+  creating: boolean;
+  onCreateRepository: (
+    name: string,
+    description: string,
+  ) => Promise<GitHubRepository>;
   onOpen: (url: string) => void;
   publicDataBusy: boolean;
   publicDataStatus: string;
@@ -644,6 +782,29 @@ function RepositoriesSection({
 }) {
   const styles = useAppStyles();
   const colors = useContext(ThemeColorsContext);
+  const [repositoryName, setRepositoryName] = useState('');
+  const [repositoryDescription, setRepositoryDescription] = useState('');
+  const submitRepository = async () => {
+    try {
+      const repository = await onCreateRepository(
+        repositoryName,
+        repositoryDescription,
+      );
+      setRepositoryName('');
+      setRepositoryDescription('');
+      Alert.alert(
+        'Public repository created',
+        `${repository.fullName} is ready. It includes an initial README.`,
+      );
+    } catch (error) {
+      Alert.alert(
+        'Unable to create repository',
+        error instanceof Error
+          ? error.message
+          : 'GitHub could not create the repository.',
+      );
+    }
+  };
   return (
     <>
       <View style={styles.workspaceHeading}>
@@ -651,13 +812,46 @@ function RepositoriesSection({
           <Text style={styles.sectionTitle}>Public repositories</Text>
           <Text style={styles.sectionCaption}>
             {githubLogin
-              ? `Owned by @${githubLogin} · read-only`
+              ? `Owned by @${githubLogin} · public repositories`
               : 'Connect GitHub to load'}
           </Text>
         </View>
         {publicDataBusy ? (
           <ActivityIndicator color={colors.accent} size="small" />
         ) : null}
+      </View>
+      <View style={styles.createCard}>
+        <Text style={styles.sectionTitle}>Create a public repository</Text>
+        <Text style={styles.cardBody}>
+          New repositories are public and include an initial README. Anyone can
+          view public repository contents.
+        </Text>
+        <TextInput
+          accessibilityLabel="New public repository name"
+          autoCapitalize="none"
+          autoCorrect={false}
+          onChangeText={setRepositoryName}
+          placeholder="Repository name"
+          placeholderTextColor={colors.muted}
+          style={styles.tokenInput}
+          value={repositoryName}
+        />
+        <TextInput
+          accessibilityLabel="New public repository description"
+          onChangeText={setRepositoryDescription}
+          placeholder="Description (optional)"
+          placeholderTextColor={colors.muted}
+          style={styles.tokenInput}
+          value={repositoryDescription}
+        />
+        <PrimaryButton
+          disabled={
+            !token || creating || publicDataBusy || !repositoryName.trim()
+          }
+          onPress={submitRepository}
+        >
+          {creating ? 'Creating repository…' : 'Create public repository'}
+        </PrimaryButton>
       </View>
       {publicDataStatus ? (
         <Text style={styles.sectionCaption}>{publicDataStatus}</Text>
@@ -1211,6 +1405,15 @@ function createStyles(colors: ThemeColors) {
     },
     menuButtonText: { color: colors.muted, fontSize: 12, fontWeight: '700' },
     menuButtonTextSelected: { color: colors.accent },
+    createCard: {
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderRadius: 16,
+      borderWidth: 1,
+      marginBottom: 20,
+      padding: 16,
+    },
+    repositoryPicker: { gap: 8, paddingVertical: 12 },
     refreshIcon: {
       alignItems: 'center',
       backgroundColor: colors.surfaceRaised,

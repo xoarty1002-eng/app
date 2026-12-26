@@ -10,9 +10,11 @@ Version 0.2.2-beta is currently the latest published APK. Version 0.3.0 is in de
 
 ## Features
 
-- Connect with a dedicated GitHub personal access token (classic) with the `codespace` scope.
+- Connect with a dedicated GitHub personal access token (classic) with `codespace` and `public_repo` scopes for Codespaces and public repository creation.
+- Keep the saved credential in Android Keystore and automatically refresh GitHub data when the app returns from the background; temporary network errors do not erase the token.
 - List up to 100 Codespaces and open the browser-based VS Code editor in Chrome or the selected default browser.
-- Browse the signed-in user's public repositories and open pull requests in those public repositories. These sections are read-only; private repositories are filtered out.
+- Browse the signed-in user's public repositories and open pull requests in those public repositories. Private repositories are filtered out.
+- Create public repositories with an initial README, then request a Codespace from any of the listed public repositories. Creating a Codespace may incur GitHub billing charges and requires confirmation in the app.
 - Choose system, light, or dark theme; adjust companion text size; and choose Chrome or the default browser for links.
 - Use a responsive single-column phone layout and wider two-column cards on tablets.
 - Use Chrome's own install or Add to Home screen menu when the GitHub-hosted page supports it.
@@ -21,7 +23,7 @@ Version 0.2.2-beta is currently the latest published APK. Version 0.3.0 is in de
 - Share a Codespace name, repository, and GitHub URL with the native Android share sheet. Choose Instagram or any compatible installed app there; Instagram may not accept plain-text links in every share flow.
 - Open Instagram directly when installed, with a web fallback, and share a captured companion-screen image through Android's image share sheet.
 - Open official Instagram, WhatsApp, Facebook, X, LinkedIn, Codespaces documentation, and GitHub Support links in the installed app or browser.
-- Store the token through Android Keystore-backed secure storage. Requests go directly to `api.github.com`; there is no companion server, analytics, or token collection.
+- Send requests directly to `api.github.com`; there is no companion server, analytics, or token collection.
 
 Social links and the Android share sheet do not access social accounts or require social/storage/contact permissions. The app requests only Internet access; it does not request biometric authentication. Android's system share sheet lets the user choose a compatible installed app and review the content before posting. Screenshots may contain private code; inspect them before sharing. The app never adds or shares the saved GitHub token.
 
@@ -31,11 +33,11 @@ Compatibility: the companion supports Android 7.0 (API 24) and newer; CI targets
 
 Screenshot sharing captures only the companion screen; it does not capture another app or publish anything automatically. Android's share sheet hands the image to a compatible app selected by the user.
 
-This beta does not create, stop, or edit Codespaces, run coding agents, or provide a native IDE. The editor is GitHub's browser-based VS Code experience hosted in Chrome. Copilot Chat can be used there if it is available to the signed-in GitHub account, but the companion does not read chat history or extract chat-generated links; users can use Chrome's normal selection/copy and sharing tools.
+This beta can request creation of a Codespace from a public repository, but it does not stop or modify existing Codespaces, run coding agents, or provide a native IDE. The editor is GitHub's browser-based VS Code experience hosted in Chrome. Copilot Chat can be used there if it is available to the signed-in GitHub account, but the companion does not read chat history or extract chat-generated links; users can use Chrome's normal selection/copy and sharing tools.
 
 ## App structure
 
-The app follows a lightweight model-view-controller separation: `src/GitHubApi.ts` owns GitHub data and URL validation; `src/useWorkspaceController.ts` owns workspace and public-data loading; `src/useClipboardConsole.ts` owns native clipboard actions; `src/AppSettings.ts` persists display preferences; `src/ChromeController.ts` handles browser handoff; `src/SocialController.ts` owns native link and share-sheet actions; and `App.tsx` plus `src/CodespaceChrome.tsx` render the screens.
+The app follows a lightweight model-view-controller separation: `src/GitHubApi.ts` owns GitHub data and URL validation; `src/useWorkspaceController.ts` owns workspace and public-data loading plus user-triggered creation; `src/useClipboardConsole.ts` owns native clipboard actions; `src/AppSettings.ts` persists display preferences; `src/ChromeController.ts` handles browser handoff; `src/SocialController.ts` owns native link and share-sheet actions; and `App.tsx` plus `src/CodespaceChrome.tsx` render the screens.
 
 ## Build and test
 
@@ -55,7 +57,7 @@ The standalone APK is written to `android/app/build/outputs/apk/release/app-rele
 
 ## Connect
 
-Create a dedicated personal access token (classic) with the `codespace` scope. That scope can authorize broader Codespaces operations than this app performs; the companion reads Codespaces, account profile, public repositories, and open pull requests in those public repositories. It does not expose private repositories or perform write actions. The token is stored through Android Keystore-backed secure storage and sent only to `api.github.com`. Use **Disconnect** to remove it and revoke the dedicated token after testing.
+Create a dedicated personal access token (classic) with `codespace` and `public_repo` scopes. These permit Codespaces operations and creating public repositories; this app does not create private repositories, modify repository contents, or stop existing Codespaces. Creating a Codespace may incur GitHub billing charges. The companion reads Codespaces, account profile, public repositories, and open pull requests in those public repositories. It does not expose private repositories. The token is stored through Android Keystore-backed secure storage and sent only to `api.github.com`. Use **Disconnect** to remove it and revoke the dedicated token after testing.
 
 ## Beta and signing
 
