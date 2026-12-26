@@ -1,35 +1,42 @@
 # Cloud Dev Companion for Android
 
-An independent, unofficial Android beta for viewing a GitHub account's existing Codespaces and opening one in a browser. This is not a port of GitHub Copilot and is not affiliated with or endorsed by GitHub.
+An independent React Native beta for viewing existing GitHub Codespaces and opening them in a browser. It is not a Copilot port, does not include coding agents, and is not affiliated with GitHub.
 
 ## Download beta
 
-[Download Cloud Dev Companion 0.1.0-beta APK](https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.1.0-beta/Cloud-Dev-Companion-0.1.0-beta.apk)
+[Download Cloud Dev Companion 0.2.0-beta APK](https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.2.0-beta/Cloud-Dev-Companion-0.2.0-beta.apk)
 
-## Beta scope
+## Features
 
-- Connect with a GitHub personal access token (classic) that has the `codespace` scope.
-- List up to 100 Codespaces for the authenticated account.
-- Open a Codespace in the device browser.
-- Encrypt the saved token with Android Keystore-backed AES-GCM encryption.
-- Make requests directly to GitHub; the app has no proxy, analytics, or token collection.
+- Connect with a dedicated GitHub personal access token (classic) with the `codespace` scope.
+- List up to 100 Codespaces and open a workspace in the device browser.
+- Share a Codespace name, repository, and GitHub URL with the native Android share sheet. Choose Instagram or any compatible installed app there; Instagram may not accept plain-text links in every share flow.
+- Open official Instagram, WhatsApp, Facebook, X, LinkedIn, Codespaces documentation, and GitHub Support links in the installed app or browser.
+- Store the token through Android Keystore-backed secure storage. Requests go directly to `api.github.com`; there is no companion server, analytics, or token collection.
+
+Social links and the Android share sheet do not access social accounts or require social/storage/contact permissions. The app requests only Internet access; it does not request biometric authentication. Android's system share sheet lets the user choose a compatible installed app.
 
 This beta does not create, stop, or edit Codespaces, run coding agents, or provide an IDE.
 
-## Build
+## Build and test
 
-Open this directory in Android Studio or run:
+Requirements: Node.js 20+, JDK 17, Android SDK Platform 36, Build Tools 36.0.0, and NDK 27.1.12297006.
 
 ```sh
-./gradlew assembleDebug
+npm ci
+npm test
+npm run lint
+npm run typecheck
+cd android
+./gradlew :app:assembleDebug
 ```
 
-The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. The app requires Android 8.0 (API 26) or later.
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. The minimum Android version is API 24.
 
 ## Connect
 
-Create a dedicated personal access token (classic) in GitHub settings with the `codespace` scope. That scope can authorize broader Codespaces operations than this app performs; this beta only issues a read request to list Codespaces. Enter the token in the app. It is stored encrypted on-device and sent only to `api.github.com`; use **Disconnect** to remove it. Revoke the dedicated token after testing.
+Create a dedicated personal access token (classic) with the `codespace` scope. That scope can authorize broader Codespaces operations than this app performs; this beta only issues a read request to list Codespaces. The token is stored through Android Keystore-backed secure storage and sent only to `api.github.com`. Use **Disconnect** to remove it and revoke the dedicated token after testing.
 
 ## Beta and signing
 
-Version `0.1.0-beta` is a development preview. CI produces a debug-signed APK for evaluation, not a stable release. Debug builds are debuggable, and future builds signed with a different key may require uninstalling the previous build before installing. Do not use this preview for sensitive production workflows.
+Version `0.2.0-beta` is a development preview. CI produces a debug-signed, debuggable APK for evaluation, not a stable release. Future builds signed with a different key may require uninstalling the previous build. Do not use this preview for sensitive production workflows.
