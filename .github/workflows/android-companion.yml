@@ -73,11 +73,11 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             adb install android-companion/android/app/build/outputs/apk/release/app-release.apk
-            adb shell dumpsys package dev.cloudcompanion.android | grep -q 'versionCode=7'
+            adb shell dumpsys package dev.cloudcompanion.android | grep -q 'versionCode=8'
             adb shell monkey -p dev.cloudcompanion.android 1
       - uses: actions/upload-artifact@v4
         with:
-          name: cloud-dev-companion-0.4.0-release
+          name: cloud-dev-companion-0.4.1-release
           path: android-companion/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14

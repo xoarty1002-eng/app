@@ -54,7 +54,9 @@ This repo is the public home for the GitHub Copilot app. Use it to:
 
 ### Community Android experiment
 
-The [Cloud Dev Companion beta](./android-companion/README.md) is a separate, unofficial React Native Android experiment for viewing existing Codespaces, opening workspaces, and sharing links or a companion-screen image through Android's native share sheet. It is not a port of this desktop app, is not affiliated with GitHub, and does not include Copilot or coding-agent features.
+The [Cloud Dev Companion beta](./android-companion/README.md) is a separate, unofficial React Native Android companion for Android phones and tablets. It can browse and open Codespaces in an in-app browser with a Chrome handoff, browse public repositories and pull requests, create public repositories and Codespaces, and use Android's native share sheet and clipboard. [Download the latest beta APK](https://github.com/xoarty1002-eng/app/releases/latest).
+
+This is a community experiment, not an Android port of the GitHub Copilot desktop app. It is not affiliated with GitHub and does not include Copilot or coding-agent features. See the [companion README](./android-companion/README.md) for setup, requirements, and limitations.
 
 ## Feedback
 
