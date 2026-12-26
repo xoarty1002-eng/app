@@ -2,7 +2,9 @@ package dev.cloudcompanion.android
 
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.NoMatchingViewException
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.swipeUp
@@ -39,13 +41,14 @@ class MainActivityLaunchTest {
 
   @Test
   fun releaseBundleRendersTheCompanionScreen() {
+    waitForCompanionScreen()
     onView(withText("Cloud Dev")).check(matches(isDisplayed()))
     onView(withText("Connect your account")).check(matches(isDisplayed()))
   }
 
   @Test
   fun instagramLinkOpensAnAndroidViewIntent() {
-    onView(withText("Cloud Dev")).check(matches(isDisplayed()))
+    waitForCompanionScreen()
     Intents.init()
     try {
       onView(withId(android.R.id.content)).perform(swipeUp(), swipeUp())
@@ -64,7 +67,7 @@ class MainActivityLaunchTest {
 
   @Test
   fun screenshotShareOpensTheAndroidImageChooser() {
-    onView(withText("Cloud Dev")).check(matches(isDisplayed()))
+    waitForCompanionScreen()
     Intents.init()
     try {
       onView(withId(android.R.id.content)).perform(swipeUp(), swipeUp())
@@ -81,5 +84,18 @@ class MainActivityLaunchTest {
     } finally {
       Intents.release()
     }
+  }
+
+  private fun waitForCompanionScreen() {
+    val deadline = SystemClock.uptimeMillis() + 10_000
+    while (SystemClock.uptimeMillis() < deadline) {
+      try {
+        onView(withText("Cloud Dev")).check(matches(isDisplayed()))
+        return
+      } catch (_: NoMatchingViewException) {
+        SystemClock.sleep(100)
+      }
+    }
+    onView(withText("Cloud Dev")).check(matches(isDisplayed()))
   }
 }
