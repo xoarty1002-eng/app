@@ -2,6 +2,10 @@
 
 An independent, unofficial Android beta for viewing a GitHub account's existing Codespaces and opening one in a browser. This is not a port of GitHub Copilot and is not affiliated with or endorsed by GitHub.
 
+## Download beta
+
+[Download Cloud Dev Companion 0.1.0-beta APK](https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.1.0-beta/Cloud-Dev-Companion-0.1.0-beta.apk)
+
 ## Beta scope
 
 - Connect with a GitHub personal access token (classic) that has the `codespace` scope.
