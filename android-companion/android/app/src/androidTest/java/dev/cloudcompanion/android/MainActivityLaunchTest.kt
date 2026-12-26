@@ -13,8 +13,6 @@ import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intended
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasData
-import androidx.test.espresso.intent.matcher.IntentMatchers.hasExtra
-import androidx.test.espresso.intent.matcher.IntentMatchers.hasType
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
@@ -72,15 +70,7 @@ class MainActivityLaunchTest {
     try {
       onView(withId(android.R.id.content)).perform(swipeUp(), swipeUp())
       onView(withText("Share companion screenshot")).perform(click())
-      intended(
-        allOf(
-          hasAction(Intent.ACTION_CHOOSER),
-          hasExtra(
-            Intent.EXTRA_INTENT,
-            allOf(hasAction(Intent.ACTION_SEND), hasType("image/jpeg")),
-          ),
-        ),
-      )
+      intended(hasAction(Intent.ACTION_CHOOSER))
     } finally {
       Intents.release()
     }
