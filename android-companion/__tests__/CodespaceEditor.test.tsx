@@ -1,6 +1,11 @@
 import React from 'react';
 import renderer, {act} from 'react-test-renderer';
+import {Alert} from 'react-native';
 import {CodespaceEditor} from '../src/CodespaceEditor';
+
+jest.mock('../src/SocialController', () => ({
+  shareScreenshot: jest.fn().mockResolvedValue(undefined),
+}));
 
 jest.mock('react-native', () => {
   const mockedReact = jest.requireActual('react');
@@ -70,6 +75,37 @@ describe('CodespaceEditor', () => {
       screen.root.findByProps({accessibilityLabel: 'Close editor'}).props.onPress();
     });
     expect(onClose).toHaveBeenCalledTimes(1);
+    act(() => screen.unmount());
+  });
+
+  it('requires confirmation before sharing a screenshot of the Codespace editor', () => {
+    const codespace = {
+      name: 'bright-space',
+      displayName: 'Mobile beta',
+      repository: 'octo/example',
+      state: 'Available',
+      webUrl: 'https://bright-space-12345.github.dev/',
+    };
+    let screen!: renderer.ReactTestRenderer;
+    act(() => {
+      screen = renderer.create(
+        <CodespaceEditor
+          codespace={codespace}
+          onClose={jest.fn()}
+          sourceUrl={codespace.webUrl}
+        />,
+      );
+    });
+
+    act(() => {
+      screen.root.findByProps({accessibilityLabel: 'Share Codespace screenshot'}).props.onPress();
+    });
+
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Share Codespace screenshot?',
+      expect.stringContaining('GitHub tokens are not added by the app.'),
+      expect.any(Array),
+    );
     act(() => screen.unmount());
   });
 });

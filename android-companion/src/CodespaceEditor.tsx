@@ -12,6 +12,7 @@ import {
 import {SafeAreaView} from 'react-native-safe-area-context';
 import WebView from 'react-native-webview';
 import type {Codespace} from './GitHubApi';
+import {shareScreenshot} from './SocialController';
 
 type Props = {
   codespace: Codespace;
@@ -35,6 +36,8 @@ export function CodespaceEditor({codespace, sourceUrl, onClose}: Props) {
   const [isLoading, setIsLoading] = useState(true);
   const [progress, setProgress] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [sharingScreenshot, setSharingScreenshot] = useState(false);
+  const viewportRef = useRef<View>(null);
 
   const handleHardwareBack = useCallback(() => {
     if (canGoBack && webViewRef.current) {
@@ -61,6 +64,39 @@ export function CodespaceEditor({codespace, sourceUrl, onClose}: Props) {
     }
   }, [sourceUrl]);
 
+  const shareEditorScreenshot = useCallback(() => {
+    Alert.alert(
+      'Share Codespace screenshot?',
+      'This captures the visible editor. Check it for private code or credentials before choosing a destination. GitHub tokens are not added by the app.',
+      [
+        {text: 'Cancel', style: 'cancel'},
+        {
+          text: 'Continue',
+          onPress: () => {
+            const viewport = viewportRef.current;
+            if (!viewport) {
+              Alert.alert('Screenshot unavailable', 'Wait for the editor to finish loading.');
+              return;
+            }
+            setSharingScreenshot(true);
+            shareScreenshot(
+              viewport,
+              'Share Codespace screenshot',
+              `VS Code Web · ${codespace.displayName}\n${sourceUrl}`,
+            )
+              .catch(() => {
+                Alert.alert(
+                  'Unable to share screenshot',
+                  'Try again or choose a compatible image-sharing app.',
+                );
+              })
+              .finally(() => setSharingScreenshot(false));
+          },
+        },
+      ],
+    );
+  }, [codespace.displayName, sourceUrl]);
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.toolbar}>
@@ -86,6 +122,15 @@ export function CodespaceEditor({codespace, sourceUrl, onClose}: Props) {
           style={styles.toolbarButton}>
           <Text style={styles.toolbarIcon}>↻</Text>
         </Pressable>
+        <Pressable
+          accessibilityLabel="Share Codespace screenshot"
+          accessibilityRole="button"
+          android_ripple={{color: '#253243', borderless: true}}
+          disabled={sharingScreenshot}
+          onPress={shareEditorScreenshot}
+          style={styles.toolbarButton}>
+          <Text style={styles.shareIcon}>{sharingScreenshot ? '…' : '⇧'}</Text>
+        </Pressable>
       </View>
 
       <View style={styles.signInHint}>
@@ -98,55 +143,57 @@ export function CodespaceEditor({codespace, sourceUrl, onClose}: Props) {
         ) : null}
       </View>
 
-      <WebView
-        ref={webViewRef}
-        accessibilityLabel="VS Code Web editor"
-        originWhitelist={['*']}
-        source={{uri: sourceUrl}}
-        javaScriptEnabled
-        domStorageEnabled
-        sharedCookiesEnabled
-        thirdPartyCookiesEnabled
-        setSupportMultipleWindows={false}
-        onShouldStartLoadWithRequest={request => request.url.startsWith('https://')}
-        onNavigationStateChange={navigation => setCanGoBack(navigation.canGoBack)}
-        onLoadStart={() => {
-          setIsLoading(true);
-          setLoadError(null);
-          setProgress(0);
-        }}
-        onLoadProgress={({nativeEvent}) => setProgress(nativeEvent.progress)}
-        onLoadEnd={() => {
-          setIsLoading(false);
-          setProgress(1);
-        }}
-        onError={({nativeEvent}) => {
-          setIsLoading(false);
-          setLoadError(nativeEvent.description || 'The Codespace editor could not be reached.');
-        }}
-        style={styles.webView}
-      />
+      <View ref={viewportRef} collapsable={false} style={styles.editorSurface}>
+        <WebView
+          ref={webViewRef}
+          accessibilityLabel="VS Code Web editor"
+          originWhitelist={['*']}
+          source={{uri: sourceUrl}}
+          javaScriptEnabled
+          domStorageEnabled
+          sharedCookiesEnabled
+          thirdPartyCookiesEnabled
+          setSupportMultipleWindows={false}
+          onShouldStartLoadWithRequest={request => request.url.startsWith('https://')}
+          onNavigationStateChange={navigation => setCanGoBack(navigation.canGoBack)}
+          onLoadStart={() => {
+            setIsLoading(true);
+            setLoadError(null);
+            setProgress(0);
+          }}
+          onLoadProgress={({nativeEvent}) => setProgress(nativeEvent.progress)}
+          onLoadEnd={() => {
+            setIsLoading(false);
+            setProgress(1);
+          }}
+          onError={({nativeEvent}) => {
+            setIsLoading(false);
+            setLoadError(nativeEvent.description || 'The Codespace editor could not be reached.');
+          }}
+          style={styles.webView}
+        />
 
-      {loadError ? (
-        <View style={styles.errorOverlay}>
-          <Text style={styles.errorTitle}>Could not load VS Code Web</Text>
-          <Text style={styles.errorText}>{loadError}</Text>
-          <View style={styles.errorActions}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => webViewRef.current?.reload()}
-              style={styles.retryButton}>
-              <Text style={styles.retryText}>Try again</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={openInBrowser}
-              style={styles.browserButton}>
-              <Text style={styles.browserText}>Open in browser</Text>
-            </Pressable>
+        {loadError ? (
+          <View style={styles.errorOverlay}>
+            <Text style={styles.errorTitle}>Could not load VS Code Web</Text>
+            <Text style={styles.errorText}>{loadError}</Text>
+            <View style={styles.errorActions}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => webViewRef.current?.reload()}
+                style={styles.retryButton}>
+                <Text style={styles.retryText}>Try again</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={openInBrowser}
+                style={styles.browserButton}>
+                <Text style={styles.browserText}>Open in browser</Text>
+              </Pressable>
+            </View>
           </View>
-        </View>
-      ) : null}
+        ) : null}
+      </View>
     </SafeAreaView>
   );
 }
@@ -170,6 +217,7 @@ const styles = StyleSheet.create({
     width: 44,
   },
   toolbarIcon: {color: colors.text, fontSize: 28, lineHeight: 32, textAlign: 'center'},
+  shareIcon: {color: colors.accent, fontSize: 22, fontWeight: '700', lineHeight: 30},
   titleContainer: {flex: 1, paddingHorizontal: 8},
   title: {color: colors.text, fontSize: 15, fontWeight: '700'},
   subtitle: {color: colors.muted, fontSize: 11, marginTop: 2},
@@ -184,6 +232,7 @@ const styles = StyleSheet.create({
   signInText: {color: colors.subtle, flex: 1, fontSize: 11},
   progressTrack: {backgroundColor: colors.background, height: 2},
   progressBar: {backgroundColor: colors.accent, height: 2},
+  editorSurface: {flex: 1, position: 'relative'},
   webView: {backgroundColor: '#FFFFFF', flex: 1},
   errorOverlay: {
     alignSelf: 'center',
