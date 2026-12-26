@@ -64,7 +64,7 @@ jobs:
         run: ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx2g -XX:MaxMetaspaceSize=512m" :app:assembleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: cloud-dev-companion-0.2.1-beta-release
+          name: cloud-dev-companion-0.2.2-beta-release
           path: android-companion/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14

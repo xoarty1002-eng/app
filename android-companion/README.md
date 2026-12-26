@@ -4,7 +4,7 @@ An independent React Native beta for viewing existing GitHub Codespaces and open
 
 ## Download beta
 
-[Download Cloud Dev Companion 0.2.1-beta APK](https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.2.1-beta/Cloud-Dev-Companion-0.2.1-beta.apk)
+[Download Cloud Dev Companion 0.2.2-beta APK](https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.2.2-beta/Cloud-Dev-Companion-0.2.2-beta.apk)
 
 ## Features
 
@@ -43,4 +43,4 @@ Create a dedicated personal access token (classic) with the `codespace` scope. T
 
 ## Beta and signing
 
-Version `0.2.1-beta` is a development preview. CI produces a standalone APK with the JavaScript bundle included. It is debug-signed, not a stable release; future builds signed with a different key may require uninstalling the previous build. Do not use this preview for sensitive production workflows.
+Version `0.2.2-beta` is a development preview. CI produces a standalone APK with the JavaScript bundle included. It is debug-signed, not a stable release; future builds signed with a different key may require uninstalling the previous build. Do not use this preview for sensitive production workflows.
