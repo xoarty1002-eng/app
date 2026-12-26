@@ -12,6 +12,13 @@
       android:name="android.permission.SYSTEM_ALERT_WINDOW"
       tools:node="remove" />
 
+    <queries>
+      <intent>
+        <action android:name="android.intent.action.VIEW" />
+        <data android:scheme="instagram" />
+      </intent>
+    </queries>
+
     <application
       android:name=".MainApplication"
       android:label="@string/app_name"
