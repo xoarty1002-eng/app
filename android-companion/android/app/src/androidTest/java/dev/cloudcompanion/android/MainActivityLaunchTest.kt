@@ -46,6 +46,8 @@ class MainActivityLaunchTest {
   fun instagramLinkOpensAnAndroidViewIntent() {
     Intents.init()
     try {
+      onView(withText("Share companion screenshot")).perform(scrollTo())
+      onView(withText("Open a social app")).perform(scrollTo())
       onView(withText("Instagram")).perform(scrollTo(), click())
       intended(hasAction(Intent.ACTION_VIEW))
       intended(
