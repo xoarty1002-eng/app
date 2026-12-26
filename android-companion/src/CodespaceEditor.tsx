@@ -5,12 +5,15 @@ import {
   BackHandler,
   Linking,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import WebView from 'react-native-webview';
+import Clipboard from '@react-native-clipboard/clipboard';
+import WebView, {type WebViewMessageEvent} from 'react-native-webview';
 import type {Codespace} from './GitHubApi';
 import {shareScreenshot} from './SocialController';
 
@@ -30,13 +33,52 @@ const colors = {
   accent: '#72B7FF',
 };
 
+const CODE_KEYS = ['()', '{}', '[]', '=>', ';', 'Tab'];
+
+type SelectionMessage = {
+  type: 'selection';
+  requestId: string;
+  text: string;
+};
+
+function isSelectionMessage(value: unknown): value is SelectionMessage {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  return (
+    'type' in value &&
+    value.type === 'selection' &&
+    'requestId' in value &&
+    typeof value.requestId === 'string' &&
+    'text' in value &&
+    typeof value.text === 'string'
+  );
+}
+
+function isTrustedEditorOrigin(rawUrl: string): boolean {
+  const match = /^https:\/\/([^/?#\s]+)(?:[/?#]|$)/i.exec(rawUrl);
+  const hostname = match?.[1].toLowerCase();
+  if (!hostname || hostname.includes('@') || hostname.includes(':')) {
+    return false;
+  }
+  return (
+    hostname === 'github.com' ||
+    (hostname.endsWith('.github.dev') && hostname !== 'github.dev')
+  );
+}
+
 export function CodespaceEditor({codespace, sourceUrl, onClose}: Props) {
   const webViewRef = useRef<WebView>(null);
+  const copyRequestId = useRef(0);
+  const pendingCopyRequest = useRef<string | null>(null);
   const [canGoBack, setCanGoBack] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [progress, setProgress] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sharingScreenshot, setSharingScreenshot] = useState(false);
+  const [showCodeKeys, setShowCodeKeys] = useState(false);
+  const [customText, setCustomText] = useState('');
+  const [copyStatus, setCopyStatus] = useState('');
   const viewportRef = useRef<View>(null);
 
   const handleHardwareBack = useCallback(() => {
@@ -97,6 +139,63 @@ export function CodespaceEditor({codespace, sourceUrl, onClose}: Props) {
     );
   }, [codespace.displayName, sourceUrl]);
 
+  const requestCopySelection = useCallback(() => {
+    if (!webViewRef.current) {
+      setCopyStatus('The editor is not ready yet.');
+      return;
+    }
+    const requestId = `selection-${++copyRequestId.current}`;
+    pendingCopyRequest.current = requestId;
+    webViewRef.current?.injectJavaScript(
+      `window.ReactNativeWebView.postMessage(JSON.stringify({type:"selection",requestId:${JSON.stringify(
+        requestId,
+      )},text:String(window.getSelection ? window.getSelection() : "")}));true;`,
+    );
+    setCopyStatus('Checking the selected text…');
+  }, []);
+
+  const handleWebViewMessage = useCallback((event: WebViewMessageEvent) => {
+    if (!isTrustedEditorOrigin(event.nativeEvent.url)) {
+      return;
+    }
+
+    let payload: unknown;
+    try {
+      payload = JSON.parse(event.nativeEvent.data);
+    } catch {
+      return;
+    }
+    if (
+      !isSelectionMessage(payload) ||
+      payload.requestId !== pendingCopyRequest.current
+    ) {
+      return;
+    }
+
+    pendingCopyRequest.current = null;
+    if (!payload.text.trim()) {
+      setCopyStatus('No selected text found. Select chat text first.');
+      return;
+    }
+    Clipboard.setString(payload.text);
+    setCopyStatus(`Copied ${payload.text.length} characters. Paste with your keyboard.`);
+  }, []);
+
+  const copyCodeKey = useCallback((key: string) => {
+    const value = key === 'Tab' ? '    ' : key;
+    Clipboard.setString(value);
+    setCopyStatus(`Copied ${key}. Paste with your keyboard.`);
+  }, []);
+
+  const copyCustomText = useCallback(() => {
+    if (!customText) {
+      setCopyStatus('Type text before copying it.');
+      return;
+    }
+    Clipboard.setString(customText);
+    setCopyStatus(`Copied ${customText.length} characters. Paste with your keyboard.`);
+  }, [customText]);
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.toolbar}>
@@ -137,6 +236,60 @@ export function CodespaceEditor({codespace, sourceUrl, onClose}: Props) {
         <Text style={styles.signInText}>Sign in to GitHub in this view if prompted.</Text>
         {isLoading ? <ActivityIndicator color={colors.accent} size="small" /> : null}
       </View>
+      <View style={styles.editorTools}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Copy selected chat text"
+          onPress={requestCopySelection}
+          style={styles.toolButton}>
+          <Text style={styles.toolButtonText}>Copy selection</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={showCodeKeys ? 'Hide app code keys' : 'Show app code keys'}
+          onPress={() => setShowCodeKeys(value => !value)}
+          style={styles.toolButton}>
+          <Text style={styles.toolButtonText}>{showCodeKeys ? 'Hide code keys' : 'Code keys'}</Text>
+        </Pressable>
+      </View>
+      {showCodeKeys ? (
+        <View style={styles.codeKeyboard}>
+          <ScrollView horizontal contentContainerStyle={styles.codeKeyRow}>
+            {CODE_KEYS.map(key => (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Copy code key ${key}`}
+                key={key}
+                onPress={() => copyCodeKey(key)}
+                style={styles.codeKey}>
+                <Text style={styles.codeKeyText}>{key}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          <View style={styles.customTextRow}>
+            <TextInput
+              accessibilityLabel="Custom code text"
+              onChangeText={setCustomText}
+              placeholder="Custom text or code"
+              placeholderTextColor={colors.subtle}
+              style={styles.customTextInput}
+              value={customText}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Copy custom code text"
+              onPress={copyCustomText}
+              style={styles.copyCustomButton}>
+              <Text style={styles.toolButtonText}>Copy</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+      {copyStatus ? (
+        <Text accessibilityLiveRegion="polite" style={styles.copyStatus}>
+          {copyStatus}
+        </Text>
+      ) : null}
       <View accessibilityElementsHidden style={styles.progressTrack}>
         {isLoading ? (
           <View style={[styles.progressBar, {width: `${Math.max(progress * 100, 8)}%`}]} />
@@ -155,6 +308,7 @@ export function CodespaceEditor({codespace, sourceUrl, onClose}: Props) {
           thirdPartyCookiesEnabled
           setSupportMultipleWindows={false}
           onShouldStartLoadWithRequest={request => request.url.startsWith('https://')}
+          onMessage={handleWebViewMessage}
           onNavigationStateChange={navigation => setCanGoBack(navigation.canGoBack)}
           onLoadStart={() => {
             setIsLoading(true);
@@ -230,6 +384,68 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   signInText: {color: colors.subtle, flex: 1, fontSize: 11},
+  editorTools: {
+    alignItems: 'center',
+    backgroundColor: '#101923',
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  toolButton: {
+    backgroundColor: '#182331',
+    borderColor: colors.border,
+    borderRadius: 8,
+    borderWidth: 1,
+    minHeight: 34,
+    justifyContent: 'center',
+    paddingHorizontal: 11,
+  },
+  toolButtonText: {color: colors.accent, fontSize: 12, fontWeight: '600'},
+  codeKeyboard: {
+    backgroundColor: colors.surface,
+    borderBottomColor: colors.border,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingBottom: 8,
+    paddingTop: 6,
+  },
+  codeKeyRow: {gap: 8, paddingHorizontal: 12},
+  codeKey: {
+    alignItems: 'center',
+    backgroundColor: '#202D3B',
+    borderColor: colors.border,
+    borderRadius: 8,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: 38,
+    minWidth: 44,
+    paddingHorizontal: 10,
+  },
+  codeKeyText: {color: colors.text, fontSize: 14, fontWeight: '600'},
+  customTextRow: {alignItems: 'center', flexDirection: 'row', gap: 8, paddingHorizontal: 12},
+  customTextInput: {
+    backgroundColor: '#0D141D',
+    borderColor: colors.border,
+    borderRadius: 8,
+    borderWidth: 1,
+    color: colors.text,
+    flex: 1,
+    marginTop: 8,
+    minHeight: 40,
+    paddingHorizontal: 10,
+  },
+  copyCustomButton: {
+    alignItems: 'center',
+    backgroundColor: '#202D3B',
+    borderColor: colors.border,
+    borderRadius: 8,
+    borderWidth: 1,
+    justifyContent: 'center',
+    marginTop: 8,
+    minHeight: 40,
+    paddingHorizontal: 12,
+  },
+  copyStatus: {backgroundColor: '#101923', color: colors.muted, fontSize: 11, paddingHorizontal: 14, paddingVertical: 4},
   progressTrack: {backgroundColor: colors.background, height: 2},
   progressBar: {backgroundColor: colors.accent, height: 2},
   editorSurface: {flex: 1, position: 'relative'},
