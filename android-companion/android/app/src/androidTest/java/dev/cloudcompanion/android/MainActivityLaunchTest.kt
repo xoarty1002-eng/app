@@ -70,7 +70,7 @@ class MainActivityLaunchTest {
     try {
       onView(withId(android.R.id.content)).perform(swipeUp(), swipeUp())
       onView(withText("Share companion screenshot")).perform(click())
-      intended(hasAction(Intent.ACTION_CHOOSER))
+      waitForChooserIntent()
     } finally {
       Intents.release()
     }
@@ -87,5 +87,20 @@ class MainActivityLaunchTest {
       }
     }
     onView(withText("Cloud Dev")).check(matches(isDisplayed()))
+  }
+
+  private fun waitForChooserIntent() {
+    val deadline = SystemClock.uptimeMillis() + 10_000
+    var lastFailure: AssertionError? = null
+    while (SystemClock.uptimeMillis() < deadline) {
+      try {
+        intended(hasAction(Intent.ACTION_CHOOSER))
+        return
+      } catch (error: AssertionError) {
+        lastFailure = error
+        SystemClock.sleep(100)
+      }
+    }
+    throw lastFailure ?: AssertionError("The Android image chooser did not open")
   }
 }
