@@ -6,11 +6,13 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 const THEME_KEY = 'cloud-dev-companion.theme';
 const TEXT_SCALE_KEY = 'cloud-dev-companion.text-scale';
 const PREFER_CHROME_KEY = 'cloud-dev-companion.prefer-chrome';
+const OPEN_CODESPACES_IN_APP_KEY = 'cloud-dev-companion.open-codespaces-in-app';
 
 export function useAppSettings() {
   const [theme, setTheme] = useState<ThemePreference>('system');
   const [textScale, setTextScale] = useState(1);
   const [preferChrome, setPreferChrome] = useState(true);
+  const [openCodespacesInApp, setOpenCodespacesInApp] = useState(true);
   const [settingsError, setSettingsError] = useState('');
 
   useEffect(() => {
@@ -19,8 +21,9 @@ export function useAppSettings() {
       AsyncStorage.getItem(THEME_KEY),
       AsyncStorage.getItem(TEXT_SCALE_KEY),
       AsyncStorage.getItem(PREFER_CHROME_KEY),
+      AsyncStorage.getItem(OPEN_CODESPACES_IN_APP_KEY),
     ])
-      .then(([savedTheme, savedScaleValue, savedChrome]) => {
+      .then(([savedTheme, savedScaleValue, savedChrome, savedInApp]) => {
         if (!active) {
           return;
         }
@@ -37,6 +40,9 @@ export function useAppSettings() {
         }
         if (savedChrome === 'true' || savedChrome === 'false') {
           setPreferChrome(savedChrome === 'true');
+        }
+        if (savedInApp === 'true' || savedInApp === 'false') {
+          setOpenCodespacesInApp(savedInApp === 'true');
         }
       })
       .catch(() => {
@@ -83,13 +89,22 @@ export function useAppSettings() {
     },
     [save],
   );
+  const updateOpenCodespacesInApp = useCallback(
+    (value: boolean) => {
+      setOpenCodespacesInApp(value);
+      save(OPEN_CODESPACES_IN_APP_KEY, String(value));
+    },
+    [save],
+  );
 
   return {
+    openCodespacesInApp,
     preferChrome,
     settingsError,
     textScale,
     theme,
     updatePreferChrome,
+    updateOpenCodespacesInApp,
     updateTextScale,
     updateTheme,
   };
