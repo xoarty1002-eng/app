@@ -52,6 +52,10 @@ This repo is the public home for the GitHub Copilot app. Use it to:
 - Join discussions
 - Read release notes in [`changelog.md`](./changelog.md)
 
+### Community Android experiment
+
+The [Cloud Dev Companion beta](./android-companion/README.md) is a separate, unofficial React Native Android experiment for viewing existing Codespaces, opening workspaces, and sharing links through Android's native share sheet. It is not a port of this desktop app, is not affiliated with GitHub, and does not include Copilot or coding-agent features.
+
 ## Feedback
 
 Report problems or feature requests for the GitHub Copilot app team in the [Issues](https://github.com/github/app/issues) tab. When filing an issue, please include:

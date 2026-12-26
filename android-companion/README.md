@@ -1,0 +1,42 @@
+# Cloud Dev Companion for Android
+
+An independent React Native beta for viewing existing GitHub Codespaces and opening them in a browser. It is not a Copilot port, does not include coding agents, and is not affiliated with GitHub.
+
+## Download beta
+
+[Download Cloud Dev Companion 0.2.0-beta APK](https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.2.0-beta/Cloud-Dev-Companion-0.2.0-beta.apk)
+
+## Features
+
+- Connect with a dedicated GitHub personal access token (classic) with the `codespace` scope.
+- List up to 100 Codespaces and open a workspace in the device browser.
+- Share a Codespace name, repository, and GitHub URL with the native Android share sheet. Choose Instagram or any compatible installed app there; Instagram may not accept plain-text links in every share flow.
+- Open official Instagram, WhatsApp, Facebook, X, LinkedIn, Codespaces documentation, and GitHub Support links in the installed app or browser.
+- Store the token through Android Keystore-backed secure storage. Requests go directly to `api.github.com`; there is no companion server, analytics, or token collection.
+
+Social links and the Android share sheet do not access social accounts or require social/storage/contact permissions. The app requests only Internet access; it does not request biometric authentication. Android's system share sheet lets the user choose a compatible installed app.
+
+This beta does not create, stop, or edit Codespaces, run coding agents, or provide an IDE.
+
+## Build and test
+
+Requirements: Node.js 20+, JDK 17, Android SDK Platform 36, Build Tools 36.0.0, and NDK 27.1.12297006.
+
+```sh
+npm ci
+npm test
+npm run lint
+npm run typecheck
+cd android
+./gradlew :app:assembleDebug
+```
+
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. The minimum Android version is API 24.
+
+## Connect
+
+Create a dedicated personal access token (classic) with the `codespace` scope. That scope can authorize broader Codespaces operations than this app performs; this beta only issues a read request to list Codespaces. The token is stored through Android Keystore-backed secure storage and sent only to `api.github.com`. Use **Disconnect** to remove it and revoke the dedicated token after testing.
+
+## Beta and signing
+
+Version `0.2.0-beta` is a development preview. CI produces a debug-signed, debuggable APK for evaluation, not a stable release. Future builds signed with a different key may require uninstalling the previous build. Do not use this preview for sensitive production workflows.
