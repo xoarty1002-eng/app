@@ -1,6 +1,6 @@
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
-import { Alert, Linking } from 'react-native';
+import { Alert, BackHandler, Linking } from 'react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { CodespaceBrowser } from '../src/CodespaceBrowser';
 
@@ -37,6 +37,9 @@ jest.mock('react-native', () => {
   return {
     ActivityIndicator: component('activity-indicator'),
     Alert: { alert: jest.fn() },
+    BackHandler: {
+      addEventListener: jest.fn(() => ({ remove: jest.fn() })),
+    },
     Linking: { openURL: jest.fn() },
     Platform: { OS: 'android' },
     Pressable: component('pressable'),
@@ -126,6 +129,34 @@ describe('CodespaceBrowser', () => {
         children: 'Blocked an insecure or unsupported page link.',
       }).length,
     ).toBeGreaterThan(0);
+    act(() => screen.unmount());
+  });
+
+  it('uses the Android back button to return to the Codespaces list', () => {
+    const onClose = jest.fn();
+    let screen!: renderer.ReactTestRenderer;
+    act(() => {
+      screen = renderer.create(
+        <CodespaceBrowser
+          codespace={codespace}
+          onClose={onClose}
+          preferChrome
+          sourceUrl={codespace.webUrl}
+          textScale={1}
+          themeMode="dark"
+        />,
+      );
+    });
+
+    const backPressHandler = jest.mocked(BackHandler.addEventListener).mock
+      .calls[0][1];
+    let handled: boolean | null | undefined;
+    act(() => {
+      handled = backPressHandler();
+    });
+
+    expect(handled).toBe(true);
+    expect(onClose).toHaveBeenCalledTimes(1);
     act(() => screen.unmount());
   });
 

@@ -1,7 +1,14 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ActivityIndicator,
   Alert,
+  BackHandler,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -106,6 +113,21 @@ export function CodespaceBrowser({
     }
     return allowed;
   }, []);
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        if (canGoBack) {
+          webView.current?.goBack();
+        } else {
+          onClose();
+        }
+        return true;
+      },
+    );
+    return () => subscription.remove();
+  }, [canGoBack, onClose]);
 
   return (
     <SafeAreaView style={styles.safeArea}>
