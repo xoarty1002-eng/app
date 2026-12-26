@@ -4,9 +4,9 @@ An independent React Native beta for viewing and opening GitHub Codespaces on An
 
 ## Download beta
 
-[Download the latest published Cloud Dev Companion 0.3.0-beta APK](https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.3.0-beta/Cloud-Dev-Companion-0.3.0-beta.apk)
+[Download the Cloud Dev Companion 0.4.0-beta APK](https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.4.0-beta/Cloud-Dev-Companion-0.4.0-beta.apk)
 
-Version 0.3.0-beta is currently the latest published APK. Version 0.4.0 is in development and does not have a published APK yet.
+Version 0.4.0-beta is the latest published APK. It opens Codespaces in the app by default and keeps Chrome available for compatibility and site-managed installation.
 
 ## Features
 
@@ -27,7 +27,7 @@ Version 0.3.0-beta is currently the latest published APK. Version 0.4.0 is in de
 - Open official Instagram, WhatsApp, Facebook, X, LinkedIn, Codespaces documentation, and GitHub Support links in the installed app or browser.
 - Send requests directly to `api.github.com`; there is no companion server, analytics, or token collection.
 
-Social links and the Android share sheet do not access social accounts or require social/storage/contact permissions. The app requests Internet access and, only on Android 9 or older when downloading a file, external-storage permission. It does not request biometric authentication or package-install permission. Android's system share sheet lets the user choose a compatible installed app and review the content before posting. Screenshots may contain private code; inspect them before sharing. The app never adds or shares the saved GitHub token.
+Social links and the Android share sheet do not access social accounts or require account/contact permissions. The app requests Internet access and may request external-storage permission on Android 9 or older only when a file download starts. It does not request biometric authentication or package-install permission. Android's system share sheet lets the user choose a compatible installed app and review the content before posting. Screenshots may contain private code; inspect them before sharing. The app never adds or shares the saved GitHub token.
 
 Chrome controls whether a site is installable as a PWA. If the site is not installable, Chrome may offer Add to Home screen as a browser shortcut instead. This companion cannot add an install button to GitHub's pages or promise installation of `github.dev`, which is operated by GitHub. A Trusted Web Activity also requires the website owner to verify the Android app through Digital Asset Links; this project does not own GitHub's domains. Chrome uses the device's installed keyboard, including Microsoft SwiftKey.
 
@@ -55,7 +55,7 @@ cd android
 ./gradlew :app:assembleRelease
 ```
 
-The standalone APK is written to `android/app/build/outputs/apk/release/app-release.apk`. CI runs the instrumentation tests, builds the APK, and verifies a clean install on Android 16 (API 36). The old release's ephemeral debug signing key was not retained, so users installing a new CI APK over 0.2.2 must uninstall first; uninstalling clears the saved GitHub token. The minimum Android version is Android 7.0 (API 24).
+The standalone APK is written to `android/app/build/outputs/apk/release/app-release.apk`. CI runs the instrumentation tests, builds the APK, and verifies a clean install on Android 16 (API 36). The prior release's ephemeral debug signing key was not retained, so users installing 0.4.0 over 0.3.0 must uninstall first; uninstalling clears the saved GitHub token. The minimum Android version is Android 7.0 (API 24).
 
 ## Connect
 
@@ -63,4 +63,4 @@ Create a dedicated personal access token (classic) with `codespace` and `public_
 
 ## Beta and signing
 
-Version `0.3.0` is signed with the CI runner's temporary Android debug key to avoid requiring signing passwords. Version 0.4.0 will use the same CI signing approach. Users must uninstall 0.3.0 before installing 0.4.0; uninstalling removes the locally saved GitHub token, so reconnect after installation. The debug key changes on each CI run, so every later APK built this way also requires uninstalling the previous app first. Do not use this preview for sensitive production workflows. Huawei AppGallery submission is canceled and has not been attempted.
+Version `0.4.0` is signed with the CI runner's temporary Android debug key to avoid requiring signing passwords. Users must uninstall 0.3.0 before installing 0.4.0; uninstalling removes the locally saved GitHub token, so reconnect after installation. The debug key changes on each CI run, so every later APK built this way also requires uninstalling the previous app first. Do not use this preview for sensitive production workflows. Huawei AppGallery submission is canceled and has not been attempted.
