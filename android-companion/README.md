@@ -4,7 +4,7 @@ An independent React Native beta for viewing existing GitHub Codespaces and open
 
 ## Download beta
 
-[Download the latest published Cloud Dev Companion APK](https://github.com/xoarty1002-eng/app/releases/latest)
+[Download the latest published Cloud Dev Companion 0.2.2-beta APK](https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.2.2-beta/Cloud-Dev-Companion-0.2.2-beta.apk)
 
 Version 0.2.2-beta is currently the latest published APK. Version 0.3.0 is in development and does not have a published APK yet.
 
