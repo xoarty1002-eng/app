@@ -6,9 +6,11 @@ import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
+import java.security.cert.CertificateException;
 import java.util.Arrays;
 
 import javax.crypto.Cipher;
@@ -83,24 +85,21 @@ final class SecureTokenStore {
         KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
         try {
             keyStore.load(null);
-            if (keyStore.containsAlias(KEY_ALIAS)) {
-                return (SecretKey) keyStore.getKey(KEY_ALIAS, null);
-            }
-            KeyGenerator generator = KeyGenerator.getInstance(
-                    KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
-            generator.init(new KeyGenParameterSpec.Builder(
-                    KEY_ALIAS,
-                    KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
-                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                    .setRandomizedEncryptionRequired(true)
-                    .build());
-            return generator.generateKey();
-        } catch (Exception exception) {
-            if (exception instanceof GeneralSecurityException) {
-                throw (GeneralSecurityException) exception;
-            }
+        } catch (IOException | CertificateException exception) {
             throw new GeneralSecurityException("Could not access Android Keystore.", exception);
         }
+        if (keyStore.containsAlias(KEY_ALIAS)) {
+            return (SecretKey) keyStore.getKey(KEY_ALIAS, null);
+        }
+        KeyGenerator generator = KeyGenerator.getInstance(
+                KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        generator.init(new KeyGenParameterSpec.Builder(
+                KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setRandomizedEncryptionRequired(true)
+                .build());
+        return generator.generateKey();
     }
 }

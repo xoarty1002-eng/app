@@ -28,4 +28,4 @@ Create a dedicated personal access token (classic) in GitHub settings with the `
 
 ## Beta and signing
 
-Version `0.1.0-beta` is a development preview. A distributable release APK must be signed with a maintainer-controlled release key; do not publish a debug-signed or unsigned APK as a stable release.
+Version `0.1.0-beta` is a development preview. CI produces a debug-signed APK for evaluation, not a stable release. Debug builds are debuggable, and future builds signed with a different key may require uninstalling the previous build before installing. Do not use this preview for sensitive production workflows.
