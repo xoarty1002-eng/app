@@ -15,7 +15,9 @@ import {
   View,
 } from 'react-native';
 import * as Keychain from 'react-native-keychain';
+import NativeShare from 'react-native-share';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
+import {captureRef} from 'react-native-view-shot';
 import {
   createCodespaceShareMessage,
   fetchCodespaces,
@@ -31,9 +33,9 @@ const TOKEN_CREATE_URL =
 const CODESPACES_HELP_URL = 'https://docs.github.com/en/codespaces';
 const SUPPORT_URL = 'https://support.github.com/';
 const BETA_APK_URL =
-  'https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.2.0-beta/Cloud-Dev-Companion-0.2.0-beta.apk';
-const SOCIAL_LINKS = [
-  {label: 'Instagram', url: 'https://www.instagram.com/'},
+  'https://github.com/xoarty1002-eng/app/releases/download/cloud-dev-companion-v0.2.1-beta/Cloud-Dev-Companion-0.2.1-beta.apk';
+const SOCIAL_LINKS: Array<{label: string; url: string; appUrl?: string}> = [
+  {label: 'Instagram', url: 'https://www.instagram.com/', appUrl: 'instagram://app'},
   {label: 'WhatsApp', url: 'https://www.whatsapp.com/'},
   {label: 'Facebook', url: 'https://www.facebook.com/'},
   {label: 'X', url: 'https://x.com/'},
@@ -54,14 +56,58 @@ function WorkspaceScreen() {
   const [token, setToken] = useState<string | null>(null);
   const [codespaces, setCodespaces] = useState<Codespace[]>([]);
   const [busy, setBusy] = useState(false);
+  const [sharingScreenshot, setSharingScreenshot] = useState(false);
   const [status, setStatus] = useState('Connect GitHub to see your cloud workspaces.');
   const requestId = useRef(0);
+  const scrollViewRef = useRef<ScrollView>(null);
 
-  const openLink = useCallback(async (url: string) => {
+  const openLink = useCallback(async (url: string, appUrl?: string) => {
+    if (appUrl) {
+      try {
+        if (await Linking.canOpenURL(appUrl)) {
+          await Linking.openURL(appUrl);
+          return;
+        }
+      } catch {
+        // Fall back to the public website if the social app is unavailable.
+      }
+    }
     try {
       await Linking.openURL(url);
     } catch {
       Alert.alert('Unable to open link', 'Check that a browser is available, then try again.');
+    }
+  }, []);
+
+  const shareScreenshot = useCallback(async () => {
+    const scrollView = scrollViewRef.current;
+    if (!scrollView) {
+      Alert.alert('Screenshot unavailable', 'Wait for the screen to finish loading, then try again.');
+      return;
+    }
+
+    setSharingScreenshot(true);
+    try {
+      const imageUri = await captureRef(scrollView, {
+        format: 'jpg',
+        quality: 0.9,
+        result: 'tmpfile',
+        snapshotContentContainer: true,
+      });
+      await NativeShare.open({
+        title: 'Share Cloud Dev Companion screenshot',
+        url: imageUri,
+        type: 'image/jpeg',
+        failOnCancel: false,
+        useInternalStorage: true,
+      });
+    } catch {
+      Alert.alert(
+        'Unable to share screenshot',
+        'Try again or choose a compatible image-sharing app.',
+      );
+    } finally {
+      setSharingScreenshot(false);
     }
   }, []);
 
@@ -182,6 +228,7 @@ function WorkspaceScreen() {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
+          ref={scrollViewRef}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled">
           <View style={styles.topBar}>
@@ -195,7 +242,7 @@ function WorkspaceScreen() {
               </View>
             </View>
             <View style={styles.betaPill}>
-              <Text style={styles.betaText}>BETA 0.2</Text>
+              <Text style={styles.betaText}>BETA 0.2.1</Text>
             </View>
           </View>
 
@@ -338,6 +385,11 @@ function WorkspaceScreen() {
               <SupportLink label="Codespaces guide"               onPress={() => openLink(CODESPACES_HELP_URL)} />
               <SupportLink label="GitHub Support" onPress={() => openLink(SUPPORT_URL)} />
               <SupportLink
+                label={sharingScreenshot ? 'Preparing screenshot…' : 'Share companion screenshot'}
+                disabled={sharingScreenshot}
+                onPress={shareScreenshot}
+              />
+              <SupportLink
                 label="Share beta APK"
                 onPress={() => shareText('Cloud Dev Companion beta', BETA_APK_URL)}
               />
@@ -354,7 +406,7 @@ function WorkspaceScreen() {
                 <SupportLink
                   key={social.label}
                   label={social.label}
-                  onPress={() => openLink(social.url)}
+                  onPress={() => openLink(social.url, social.appUrl)}
                 />
               ))}
             </View>
@@ -446,13 +498,22 @@ function PrimaryButton({
   );
 }
 
-function SupportLink({label, onPress}: {label: string; onPress: () => void}) {
+function SupportLink({
+  label,
+  onPress,
+  disabled = false,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
   return (
     <Pressable
       accessibilityRole="link"
       android_ripple={{color: '#25405D'}}
+      disabled={disabled}
       onPress={onPress}
-      style={styles.supportLink}>
+      style={[styles.supportLink, disabled ? styles.disabledButton : null]}>
       <Text style={styles.supportLinkText}>{label}</Text>
       <Text style={styles.linkArrow}>↗</Text>
     </Pressable>
